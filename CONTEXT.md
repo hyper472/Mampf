@@ -1,0 +1,132 @@
+# CONTEXT – Mampf!
+
+## Zweck
+Familienrezepte-Web-App. Gehostet auf GitHub Pages (`hyper472.github.io/Mampf/`),
+Backend Firebase (Firestore + Storage). Kein Login — Zugriff nur über Kenntnis
+des Links, bewusst wie bei Tanklog: kein echter Schutz vor Fremdzugriff, aber
+auch kein offenes Internet-Angebot.
+
+---
+
+## Technischer Aufbau
+Vanilla HTML/CSS/JS, kein Build-Schritt, kein Node/npm im Frontend. Firebase-
+Modular-SDK v12 wird direkt per CDN-Import eingebunden.
+
+### Firebase-Projekt
+| | |
+|---|---|
+| Projekt-ID | `mampf-298af` |
+| Plan | Blaze |
+| Firestore-Standort | `eur3` (Europa) |
+| Firestore-Collection | `rezepte` |
+| Storage-Ordner | `fotos/`, `backups/[Datum]/` |
+
+### GitHub
+| | |
+|---|---|
+| Repo | `hyper472/Mampf` (public) |
+| Hosting | GitHub Pages, Branch `main`, Root |
+
+---
+
+## Datenmodell (Firestore-Dokument in `rezepte`)
+| Feld | Typ | Pflicht |
+|---|---|---|
+| Titel | String | ja |
+| Autor | String | nein |
+| Kategorie | String (Vorspeise/Hauptgericht/Dessert/Backen/Getränk/Beilage/Sonstiges) | nein |
+| Portionen | Number | nein |
+| Zubereitungszeit | Number (Minuten) | nein |
+| Schwierigkeit | String (einfach/mittel/anspruchsvoll) | nein |
+| Zutaten | Array von {Menge, Einheit, Name} | ja |
+| Zubereitung | String (mehrzeilig) | ja |
+| Foto | String (Storage-Download-URL) | nein |
+| Tags | Array of String | nein |
+| Quelle | String | nein |
+| Notizen | String | nein |
+| ErstelltAm | Timestamp (serverseitig) | automatisch |
+
+Kategorie/Schwierigkeit/Tags werden nur gesetzt, wenn die Quelle sie explizit
+hergibt — nicht geraten (gilt auch für den KI-Import, siehe unten).
+
+---
+
+## Security Rules
+Firestore und Storage sind **bewusst offen**:
+```
+allow read, write: if true;
+```
+Kein Auth, keine Validierungsschicht — identisches Vertrauensmodell wie Tanklog.
+Die Firebase-Web-Config in `firebase-config.js` ist kein Geheimnis (liegt ohnehin
+öffentlich im ausgelieferten Client-JS), Schutz besteht nur durch Kenntnis des
+Links.
+
+---
+
+## Funktionen (Überblick)
+
+### Frontend
+| Datei | Zweck |
+|---|---|
+| `index.html` | HTML-Grundgerüst, Formular, Kachelansicht |
+| `style.css` | Layout |
+| `firebase-config.js` | Firebase-Projektkonfiguration |
+| `app.js` | Firebase-Init, CRUD, Foto-Upload+Kompression (Canvas, max. 1600px, JPEG q0.8) |
+| `filter.js` | Such-/Filterlogik |
+| `export.js` | docx-Export (Foto oben rechts via floating/wrap, Verdana 14pt) |
+| `backup-manual.js` | Manueller Backup-Button (JSZip per CDN) |
+| `import.js` | KI-gestützter PDF-Import (ruft Cloud Function auf) |
+
+### Cloud Functions (`functions/`)
+| Function | Typ | Zweck |
+|---|---|---|
+| `woechentlichesBackup` | Scheduled (Mo. 3 Uhr, Europe/Berlin) | Sichert Firestore-Daten + Fotos nach `backups/[Datum]/` |
+| `backupJetztAusloesen` | HTTP (unauthentifiziert) | Manueller Trigger zum Testen des Backups |
+| `importRezeptAusPdf` | HTTP (Token-geschützt) | Schickt PDF an Claude (Tool-Use), liefert strukturierte Rezeptdaten |
+
+**Secrets** (Google Secret Manager, via `firebase functions:secrets:set`):
+- `ANTHROPIC_API_KEY` — Anthropic-API-Key für den PDF-Import
+- `MAMPF_IMPORT_TOKEN` — Token gegen automatisierten Bot-Missbrauch der Import-Function (kein Schutz gegen gezielte Zugriffe, das Token steht im Client-JS — siehe unten)
+
+### docx-Export
+Library `docx` (dolanmiu/docx) als UMD-Build per CDN, `ImageRun` mit
+`floating`+`wrap:SQUARE` fürs Foto oben rechts (≤ 265px Bounding-Box, deutlich
+unter der geforderten ¼-A4-Obergrenze). Dokumentstandard: Verdana, 14pt.
+Deutlich robuster als RTF, da natives OOXML-Feature — Cross-Programm-Test
+(Word/TextMaker/FreeOffice) durch HB bestätigt (Stand 2026-07-26).
+
+### PDF-Import (KI-gestützt)
+Button "Rezept aus PDF importieren" → PDF wird als Base64 an
+`importRezeptAusPdf` geschickt → Claude (Tool-Use, erzwungenes Schema) liefert
+strukturierte Felder zurück → Formular wird damit **vorbefüllt, nicht
+automatisch gespeichert** → manuelle Kontrolle vor dem Speichern.
+
+Absicherung der Function über ein einfaches Token (`X-Mampf-Token`-Header),
+das im Client-Code steht und daher öffentlich sichtbar ist — bewusste
+Entscheidung, schützt nur vor automatisiertem Bot-Scanning offener
+Cloud-Function-URLs, nicht vor gezielten Zugriffen. Ergänzend sollte in der
+Anthropic-Console ein monatliches Ausgaben-Limit gesetzt sein (Kostendeckel).
+
+---
+
+## Bekannte Einschränkungen
+- Kein Zugriffsschutz — wer den App-Link kennt, kann lesen und schreiben (siehe Security Rules oben)
+- PDF-Import unterstützt aktuell nur PDF-Dateien (kein Foto/Text-Upload), bewusst als erster Wurf
+- PDF-Import-Function ohne echten Zugriffsschutz, nur Bot-Bremse per Token + Anthropic-Ausgaben-Limit
+- Kein Realtime-Listener — Änderungen anderer Nutzer erst nach "Aktualisieren"/Neuladen sichtbar (Abnahmekriterium erfüllt das explizit so)
+- `robots.txt` + Meta-Tags schützen nur vor wohlerzogenen Crawlern, kein technischer Zugriffsschutz
+
+---
+
+## Dateien im Repository
+| Datei | Zweck |
+|---|---|
+| `index.html`, `style.css` | Grundgerüst |
+| `app.js`, `filter.js`, `export.js`, `backup-manual.js`, `import.js` | Frontend-Logik |
+| `firebase-config.js` | Firebase-Projektkonfiguration |
+| `functions/` | Cloud Functions (Backup, PDF-Import) |
+| `firestore.rules`, `storage.rules`, `firebase.json`, `.firebaserc` | Firebase-Konfiguration |
+| `robots.txt` | Sperrt Suchmaschinen und KI-Crawler |
+| `apple-touch-icon.png`, `favicon-*.png`, `icon-512.png`, `icon-source.png` | App-Icon (iPhone-Homescreen + Favicon) |
+| `README.md` | Kurzanleitung |
+| `CONTEXT.md` | Diese Datei – technische Dokumentation |
