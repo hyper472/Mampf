@@ -1,0 +1,178 @@
+:root {
+  --farbe-hintergrund: #fdfaf5;
+  --farbe-text: #2b2320;
+  --farbe-akzent: #c1440e;
+  --farbe-akzent-hell: #e8f0e3;
+  --farbe-rahmen: #ddd3c4;
+  --farbe-karte: #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  background: var(--farbe-hintergrund);
+  color: var(--farbe-text);
+}
+
+.kopfleiste {
+  padding: 1rem 1.5rem;
+  background: var(--farbe-karte);
+  border-bottom: 1px solid var(--farbe-rahmen);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.kopfleiste h1 {
+  margin: 0 0 0.75rem 0;
+  color: var(--farbe-akzent);
+}
+
+.werkzeugleiste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+input, select, textarea, button {
+  font: inherit;
+  padding: 0.5rem;
+  border: 1px solid var(--farbe-rahmen);
+  border-radius: 6px;
+  background: var(--farbe-karte);
+  color: var(--farbe-text);
+}
+
+button {
+  cursor: pointer;
+  background: var(--farbe-akzent-hell);
+}
+
+button:hover { filter: brightness(0.95); }
+
+#btn-neues-rezept, #btn-form-speichern {
+  background: var(--farbe-akzent);
+  color: white;
+  border-color: var(--farbe-akzent);
+}
+
+.rezept-grid {
+  padding: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.rezept-kachel {
+  background: var(--farbe-karte);
+  border: 1px solid var(--farbe-rahmen);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.rezept-kachel:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+
+.rezept-kachel img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  display: block;
+  background: var(--farbe-akzent-hell);
+}
+
+.rezept-kachel .kachel-platzhalter {
+  width: 100%;
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  background: var(--farbe-akzent-hell);
+}
+
+.rezept-kachel .kachel-info { padding: 0.75rem; }
+.rezept-kachel h3 { margin: 0 0 0.25rem 0; font-size: 1rem; }
+.kachel-meta { font-size: 0.8rem; color: #6b6258; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.kachel-meta span { background: var(--farbe-akzent-hell); padding: 0.1rem 0.4rem; border-radius: 4px; }
+
+dialog {
+  border: none;
+  border-radius: 10px;
+  padding: 1.5rem;
+  max-width: 560px;
+  width: 90vw;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+dialog::backdrop { background: rgba(0,0,0,0.4); }
+
+form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.formular-zeile {
+  display: flex;
+  gap: 1rem;
+}
+.formular-zeile label { flex: 1; }
+
+fieldset {
+  border: 1px solid var(--farbe-rahmen);
+  border-radius: 6px;
+  margin-bottom: 0.75rem;
+}
+
+.zutat-zeile {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.zutat-zeile input:nth-child(1) { width: 25%; }
+.zutat-zeile input:nth-child(2) { width: 25%; }
+.zutat-zeile input:nth-child(3) { flex: 1; }
+.zutat-zeile button { flex: 0; }
+
+.foto-vorschau {
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: 6px;
+  margin-top: 0.5rem;
+}
+
+.formular-aktionen {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+#detail-inhalt img {
+  max-width: 100%;
+  max-height: 300px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+}
+
+#detail-inhalt h2 { margin-top: 0; color: var(--farbe-akzent); }
+#detail-inhalt .detail-zutaten { padding-left: 1.2rem; }
+#detail-inhalt .detail-zubereitung { white-space: pre-wrap; }
+#detail-inhalt .detail-tags span {
+  background: var(--farbe-akzent-hell);
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  margin-right: 0.3rem;
+  font-size: 0.85rem;
+}
+
+#lade-hinweis { color: #6b6258; padding: 2rem; text-align: center; grid-column: 1 / -1; }

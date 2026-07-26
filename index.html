@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mampf! – Familienrezepte</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="kopfleiste">
+  <h1>Mampf! 🍲</h1>
+  <div class="werkzeugleiste">
+    <input type="search" id="suchfeld" placeholder="Suche nach Titel, Zutat oder Tag …">
+    <select id="filter-kategorie">
+      <option value="">Alle Kategorien</option>
+    </select>
+    <select id="filter-schwierigkeit">
+      <option value="">Alle Schwierigkeiten</option>
+      <option value="einfach">einfach</option>
+      <option value="mittel">mittel</option>
+      <option value="anspruchsvoll">anspruchsvoll</option>
+    </select>
+    <input type="text" id="filter-tag" placeholder="Tag filtern …" list="tag-vorschlaege">
+    <datalist id="tag-vorschlaege"></datalist>
+    <button id="btn-aktualisieren" title="Neu laden">⟳ Aktualisieren</button>
+  </div>
+  <div class="werkzeugleiste">
+    <button id="btn-neues-rezept">+ Neues Rezept</button>
+    <button id="btn-export">⇩ Export als Word (.docx)</button>
+    <button id="btn-backup">⇩ Backup herunterladen</button>
+  </div>
+</header>
+
+<main id="rezept-grid" class="rezept-grid">
+  <p id="lade-hinweis">Lade Rezepte …</p>
+</main>
+
+<dialog id="rezept-form-dialog">
+  <form id="rezept-form" method="dialog">
+    <h2 id="form-titel">Neues Rezept</h2>
+    <input type="hidden" id="rezept-id">
+
+    <label>Titel *<input type="text" id="feld-titel" required></label>
+    <label>Autor<input type="text" id="feld-autor"></label>
+
+    <div class="formular-zeile">
+      <label>Kategorie *<select id="feld-kategorie" required></select></label>
+      <label>Schwierigkeit *
+        <select id="feld-schwierigkeit" required>
+          <option value="einfach">einfach</option>
+          <option value="mittel">mittel</option>
+          <option value="anspruchsvoll">anspruchsvoll</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="formular-zeile">
+      <label>Portionen<input type="number" id="feld-portionen" min="1" step="1"></label>
+      <label>Zubereitungszeit (Min.)<input type="number" id="feld-zubereitungszeit" min="1" step="1"></label>
+    </div>
+
+    <fieldset>
+      <legend>Zutaten</legend>
+      <div id="zutaten-liste"></div>
+      <button type="button" id="btn-zutat-hinzufuegen">+ Zutat hinzufügen</button>
+    </fieldset>
+
+    <label>Zubereitung *<textarea id="feld-zubereitung" rows="8" required></textarea></label>
+
+    <label>Foto<input type="file" id="feld-foto" accept="image/*"></label>
+    <img id="foto-vorschau" class="foto-vorschau" hidden>
+
+    <label>Tags (kommagetrennt)<input type="text" id="feld-tags" placeholder="vegetarisch, Weihnachten, …"></label>
+    <label>Quelle<input type="text" id="feld-quelle" placeholder="Buch / Website / Person"></label>
+    <label>Notizen<textarea id="feld-notizen" rows="3"></textarea></label>
+
+    <div class="formular-aktionen">
+      <button type="button" id="btn-form-abbrechen">Abbrechen</button>
+      <button type="submit" id="btn-form-speichern">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="rezept-detail-dialog">
+  <div id="detail-inhalt"></div>
+  <div class="formular-aktionen">
+    <button type="button" id="btn-detail-loeschen">Löschen</button>
+    <button type="button" id="btn-detail-bearbeiten">Bearbeiten</button>
+    <button type="button" id="btn-detail-schliessen">Schließen</button>
+  </div>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

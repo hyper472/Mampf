@@ -1,0 +1,323 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
+import {
+  getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp,
+} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+import {
+  getStorage, ref, uploadBytes, getDownloadURL, deleteObject,
+} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-storage.js";
+
+import { firebaseConfig } from "./firebase-config.js";
+import { KATEGORIEN, applyFilters, sammleTagVorschlaege } from "./filter.js";
+import { exportRecipesToDocx } from "./export.js";
+import { downloadManualBackup } from "./backup-manual.js";
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+let alleRezepte = [];
+let aktuelleAuswahl = [];
+let bearbeitetesFotoUrl = "";
+let aktuellesDetailRezept = null;
+
+const el = (id) => document.getElementById(id);
+const grid = el("rezept-grid");
+const formDialog = el("rezept-form-dialog");
+const detailDialog = el("rezept-detail-dialog");
+const form = el("rezept-form");
+const zutatenListe = el("zutaten-liste");
+
+function populateKategorieSelects() {
+  for (const select of [el("filter-kategorie"), el("feld-kategorie")]) {
+    for (const kategorie of KATEGORIEN) {
+      const option = document.createElement("option");
+      option.value = kategorie;
+      option.textContent = kategorie;
+      select.appendChild(option);
+    }
+  }
+}
+
+async function ladeRezepte() {
+  grid.innerHTML = '<p id="lade-hinweis">Lade Rezepte …</p>';
+  const snapshot = await getDocs(collection(db, "rezepte"));
+  alleRezepte = snapshot.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (a.Titel || "").localeCompare(b.Titel || "", "de"));
+
+  const tagDatalist = el("tag-vorschlaege");
+  tagDatalist.innerHTML = "";
+  for (const tag of sammleTagVorschlaege(alleRezepte)) {
+    const option = document.createElement("option");
+    option.value = tag;
+    tagDatalist.appendChild(option);
+  }
+
+  wendeFilterAn();
+}
+
+function wendeFilterAn() {
+  aktuelleAuswahl = applyFilters(alleRezepte, {
+    suchtext: el("suchfeld").value,
+    kategorie: el("filter-kategorie").value,
+    schwierigkeit: el("filter-schwierigkeit").value,
+    tag: el("filter-tag").value,
+  });
+  renderGrid(aktuelleAuswahl);
+}
+
+function renderGrid(rezepte) {
+  if (!rezepte.length) {
+    grid.innerHTML = '<p id="lade-hinweis">Keine Rezepte gefunden.</p>';
+    return;
+  }
+  grid.innerHTML = "";
+  for (const r of rezepte) {
+    const kachel = document.createElement("div");
+    kachel.className = "rezept-kachel";
+    kachel.innerHTML = `
+      ${r.Foto ? `<img src="${r.Foto}" alt="${r.Titel}" loading="lazy">` : `<div class="kachel-platzhalter">🍽️</div>`}
+      <div class="kachel-info">
+        <h3>${r.Titel || "Ohne Titel"}</h3>
+        <div class="kachel-meta">
+          ${r.Kategorie ? `<span>${r.Kategorie}</span>` : ""}
+          ${r.Schwierigkeit ? `<span>${r.Schwierigkeit}</span>` : ""}
+        </div>
+      </div>
+    `;
+    kachel.addEventListener("click", () => zeigeDetail(r));
+    grid.appendChild(kachel);
+  }
+}
+
+function addZutatZeile(menge = "", einheit = "", name = "") {
+  const zeile = document.createElement("div");
+  zeile.className = "zutat-zeile";
+  zeile.innerHTML = `
+    <input type="text" class="zutat-menge" placeholder="Menge" value="${menge}">
+    <input type="text" class="zutat-einheit" placeholder="Einheit" value="${einheit}">
+    <input type="text" class="zutat-name" placeholder="Zutat" value="${name}">
+    <button type="button" class="zutat-entfernen">✕</button>
+  `;
+  zeile.querySelector(".zutat-entfernen").addEventListener("click", () => zeile.remove());
+  zutatenListe.appendChild(zeile);
+}
+
+function sammleZutatenAusFormular() {
+  const zeilen = zutatenListe.querySelectorAll(".zutat-zeile");
+  const zutaten = [];
+  for (const zeile of zeilen) {
+    const Menge = zeile.querySelector(".zutat-menge").value.trim();
+    const Einheit = zeile.querySelector(".zutat-einheit").value.trim();
+    const Name = zeile.querySelector(".zutat-name").value.trim();
+    if (Menge || Einheit || Name) zutaten.push({ Menge, Einheit, Name });
+  }
+  return zutaten;
+}
+
+function ladeBildElement(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const bild = new Image();
+    bild.onload = () => resolve({ bild, url });
+    bild.onerror = reject;
+    bild.src = url;
+  });
+}
+
+async function komprimiereFoto(file) {
+  const MAX_DIM = 1600;
+  const { bild, url } = await ladeBildElement(file);
+  try {
+    const skala = Math.min(1, MAX_DIM / Math.max(bild.naturalWidth, bild.naturalHeight));
+    const breite = Math.round(bild.naturalWidth * skala);
+    const hoehe = Math.round(bild.naturalHeight * skala);
+    const canvas = document.createElement("canvas");
+    canvas.width = breite;
+    canvas.height = hoehe;
+    canvas.getContext("2d").drawImage(bild, 0, 0, breite, hoehe);
+    return await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.8));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function openForm(rezept) {
+  form.reset();
+  zutatenListe.innerHTML = "";
+  el("foto-vorschau").hidden = true;
+  bearbeitetesFotoUrl = "";
+
+  if (rezept) {
+    el("form-titel").textContent = "Rezept bearbeiten";
+    el("rezept-id").value = rezept.id;
+    el("feld-titel").value = rezept.Titel || "";
+    el("feld-autor").value = rezept.Autor || "";
+    el("feld-kategorie").value = rezept.Kategorie || "";
+    el("feld-schwierigkeit").value = rezept.Schwierigkeit || "einfach";
+    el("feld-portionen").value = rezept.Portionen || "";
+    el("feld-zubereitungszeit").value = rezept.Zubereitungszeit || "";
+    el("feld-zubereitung").value = rezept.Zubereitung || "";
+    el("feld-tags").value = (rezept.Tags || []).join(", ");
+    el("feld-quelle").value = rezept.Quelle || "";
+    el("feld-notizen").value = rezept.Notizen || "";
+    for (const z of rezept.Zutaten || []) addZutatZeile(z.Menge, z.Einheit, z.Name);
+    if (rezept.Foto) {
+      bearbeitetesFotoUrl = rezept.Foto;
+      el("foto-vorschau").src = rezept.Foto;
+      el("foto-vorschau").hidden = false;
+    }
+  } else {
+    el("form-titel").textContent = "Neues Rezept";
+    el("rezept-id").value = "";
+    addZutatZeile();
+  }
+
+  formDialog.showModal();
+}
+
+async function speichereRezept() {
+  const id = el("rezept-id").value;
+  const alteFotoUrl = bearbeitetesFotoUrl;
+
+  const daten = {
+    Titel: el("feld-titel").value.trim(),
+    Autor: el("feld-autor").value.trim(),
+    Kategorie: el("feld-kategorie").value,
+    Schwierigkeit: el("feld-schwierigkeit").value,
+    Portionen: Number(el("feld-portionen").value) || null,
+    Zubereitungszeit: Number(el("feld-zubereitungszeit").value) || null,
+    Zutaten: sammleZutatenAusFormular(),
+    Zubereitung: el("feld-zubereitung").value.trim(),
+    Tags: el("feld-tags").value.split(",").map((t) => t.trim()).filter(Boolean),
+    Quelle: el("feld-quelle").value.trim(),
+    Notizen: el("feld-notizen").value.trim(),
+    Foto: alteFotoUrl,
+  };
+
+  const neueDatei = el("feld-foto").files[0];
+  if (neueDatei) {
+    const komprimiert = await komprimiereFoto(neueDatei);
+    const dateiRef = ref(storage, `fotos/${crypto.randomUUID()}.jpg`);
+    await uploadBytes(dateiRef, komprimiert);
+    daten.Foto = await getDownloadURL(dateiRef);
+
+    if (alteFotoUrl) {
+      try { await deleteObject(ref(storage, alteFotoUrl)); }
+      catch (fehler) { console.warn("Altes Foto konnte nicht gelöscht werden:", fehler); }
+    }
+  }
+
+  if (id) {
+    await updateDoc(doc(db, "rezepte", id), daten);
+  } else {
+    await addDoc(collection(db, "rezepte"), { ...daten, ErstelltAm: serverTimestamp() });
+  }
+
+  await ladeRezepte();
+}
+
+async function loescheRezept(rezept) {
+  if (!confirm(`"${rezept.Titel}" wirklich löschen?`)) return;
+  if (rezept.Foto) {
+    try { await deleteObject(ref(storage, rezept.Foto)); }
+    catch (fehler) { console.warn("Foto konnte nicht gelöscht werden:", fehler); }
+  }
+  await deleteDoc(doc(db, "rezepte", rezept.id));
+  detailDialog.close();
+  await ladeRezepte();
+}
+
+function zeigeDetail(rezept) {
+  aktuellesDetailRezept = rezept;
+  const zutatenHtml = (rezept.Zutaten || [])
+    .map((z) => `<li>${[z.Menge, z.Einheit, z.Name].filter(Boolean).join(" ")}</li>`)
+    .join("");
+  const tagsHtml = (rezept.Tags || []).map((t) => `<span>${t}</span>`).join("");
+
+  el("detail-inhalt").innerHTML = `
+    ${rezept.Foto ? `<img src="${rezept.Foto}" alt="${rezept.Titel}">` : ""}
+    <h2>${rezept.Titel || "Ohne Titel"}</h2>
+    <p class="kachel-meta">
+      ${rezept.Autor ? `<span>Autor: ${rezept.Autor}</span>` : ""}
+      ${rezept.Kategorie ? `<span>${rezept.Kategorie}</span>` : ""}
+      ${rezept.Schwierigkeit ? `<span>${rezept.Schwierigkeit}</span>` : ""}
+      ${rezept.Portionen ? `<span>${rezept.Portionen} Portionen</span>` : ""}
+      ${rezept.Zubereitungszeit ? `<span>${rezept.Zubereitungszeit} Min.</span>` : ""}
+    </p>
+    ${zutatenHtml ? `<h3>Zutaten</h3><ul class="detail-zutaten">${zutatenHtml}</ul>` : ""}
+    ${rezept.Zubereitung ? `<h3>Zubereitung</h3><p class="detail-zubereitung">${rezept.Zubereitung}</p>` : ""}
+    ${tagsHtml ? `<p class="detail-tags">${tagsHtml}</p>` : ""}
+    ${rezept.Quelle ? `<p>Quelle: ${rezept.Quelle}</p>` : ""}
+    ${rezept.Notizen ? `<p>Notizen: ${rezept.Notizen}</p>` : ""}
+  `;
+  detailDialog.showModal();
+}
+
+populateKategorieSelects();
+ladeRezepte();
+
+el("suchfeld").addEventListener("input", wendeFilterAn);
+el("filter-kategorie").addEventListener("change", wendeFilterAn);
+el("filter-schwierigkeit").addEventListener("change", wendeFilterAn);
+el("filter-tag").addEventListener("input", wendeFilterAn);
+el("btn-aktualisieren").addEventListener("click", ladeRezepte);
+
+el("btn-neues-rezept").addEventListener("click", () => openForm(null));
+el("btn-zutat-hinzufuegen").addEventListener("click", () => addZutatZeile());
+el("btn-form-abbrechen").addEventListener("click", () => formDialog.close());
+
+el("feld-foto").addEventListener("change", () => {
+  const datei = el("feld-foto").files[0];
+  if (!datei) return;
+  el("foto-vorschau").src = URL.createObjectURL(datei);
+  el("foto-vorschau").hidden = false;
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const speichernButton = el("btn-form-speichern");
+  speichernButton.disabled = true;
+  try {
+    await speichereRezept();
+    formDialog.close();
+  } catch (fehler) {
+    console.error("Rezept konnte nicht gespeichert werden:", fehler);
+    alert("Speichern fehlgeschlagen: " + fehler.message);
+  } finally {
+    speichernButton.disabled = false;
+  }
+});
+
+el("btn-detail-schliessen").addEventListener("click", () => detailDialog.close());
+el("btn-detail-loeschen").addEventListener("click", () => loescheRezept(aktuellesDetailRezept));
+el("btn-detail-bearbeiten").addEventListener("click", () => {
+  detailDialog.close();
+  openForm(aktuellesDetailRezept);
+});
+
+el("btn-export").addEventListener("click", async () => {
+  const button = el("btn-export");
+  button.disabled = true;
+  try {
+    await exportRecipesToDocx(aktuelleAuswahl);
+  } catch (fehler) {
+    console.error("Export fehlgeschlagen:", fehler);
+    alert("Export fehlgeschlagen: " + fehler.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+el("btn-backup").addEventListener("click", async () => {
+  const button = el("btn-backup");
+  button.disabled = true;
+  try {
+    await downloadManualBackup(alleRezepte);
+  } catch (fehler) {
+    console.error("Backup fehlgeschlagen:", fehler);
+    alert("Backup fehlgeschlagen: " + fehler.message);
+  } finally {
+    button.disabled = false;
+  }
+});
