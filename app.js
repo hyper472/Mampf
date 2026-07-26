@@ -10,6 +10,7 @@ import { firebaseConfig } from "./firebase-config.js";
 import { KATEGORIEN, applyFilters, sammleTagVorschlaege } from "./filter.js";
 import { exportRecipesToDocx } from "./export.js";
 import { downloadManualBackup } from "./backup-manual.js";
+import { importRezeptAusPdf } from "./import.js";
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
@@ -142,19 +143,19 @@ async function komprimiereFoto(file) {
   }
 }
 
-function openForm(rezept) {
+function openForm(rezept, { titelText } = {}) {
   form.reset();
   zutatenListe.innerHTML = "";
   el("foto-vorschau").hidden = true;
   bearbeitetesFotoUrl = "";
 
   if (rezept) {
-    el("form-titel").textContent = "Rezept bearbeiten";
-    el("rezept-id").value = rezept.id;
+    el("form-titel").textContent = titelText || "Rezept bearbeiten";
+    el("rezept-id").value = rezept.id || "";
     el("feld-titel").value = rezept.Titel || "";
     el("feld-autor").value = rezept.Autor || "";
     el("feld-kategorie").value = rezept.Kategorie || "";
-    el("feld-schwierigkeit").value = rezept.Schwierigkeit || "einfach";
+    el("feld-schwierigkeit").value = rezept.Schwierigkeit || "";
     el("feld-portionen").value = rezept.Portionen || "";
     el("feld-zubereitungszeit").value = rezept.Zubereitungszeit || "";
     el("feld-zubereitung").value = rezept.Zubereitung || "";
@@ -264,6 +265,27 @@ el("filter-tag").addEventListener("input", wendeFilterAn);
 el("btn-aktualisieren").addEventListener("click", ladeRezepte);
 
 el("btn-neues-rezept").addEventListener("click", () => openForm(null));
+
+el("btn-pdf-import").addEventListener("click", () => el("feld-pdf-import").click());
+el("feld-pdf-import").addEventListener("change", async () => {
+  const datei = el("feld-pdf-import").files[0];
+  el("feld-pdf-import").value = "";
+  if (!datei) return;
+  const button = el("btn-pdf-import");
+  const urspruenglicherText = button.textContent;
+  button.disabled = true;
+  button.textContent = "⏳ Analysiere PDF …";
+  try {
+    const erkannteDaten = await importRezeptAusPdf(datei);
+    openForm(erkannteDaten, { titelText: "Neues Rezept (aus PDF importiert – bitte prüfen)" });
+  } catch (fehler) {
+    console.error("PDF-Import fehlgeschlagen:", fehler);
+    alert("PDF-Import fehlgeschlagen: " + fehler.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = urspruenglicherText;
+  }
+});
 el("btn-zutat-hinzufuegen").addEventListener("click", () => addZutatZeile());
 el("btn-form-abbrechen").addEventListener("click", () => formDialog.close());
 

@@ -129,6 +129,11 @@ export async function exportRecipesToDocx(rezepte) {
   }
 
   const doc = new Document({
+    styles: {
+      default: {
+        document: { run: { font: "Verdana", size: 28 } }, // 28 Halbpunkte = 14pt
+      },
+    },
     sections: [{
       properties: {
         page: {

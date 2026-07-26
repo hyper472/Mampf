@@ -27,6 +27,8 @@
   </div>
   <div class="werkzeugleiste">
     <button id="btn-neues-rezept">+ Neues Rezept</button>
+    <button id="btn-pdf-import">⇧ Rezept aus PDF importieren</button>
+    <input type="file" id="feld-pdf-import" accept="application/pdf" hidden>
     <button id="btn-export">⇩ Export als Word (.docx)</button>
     <button id="btn-backup">⇩ Backup herunterladen</button>
   </div>
@@ -45,9 +47,10 @@
     <label>Autor<input type="text" id="feld-autor"></label>
 
     <div class="formular-zeile">
-      <label>Kategorie *<select id="feld-kategorie" required></select></label>
-      <label>Schwierigkeit *
-        <select id="feld-schwierigkeit" required>
+      <label>Kategorie<select id="feld-kategorie"><option value="">(keine Angabe)</option></select></label>
+      <label>Schwierigkeit
+        <select id="feld-schwierigkeit">
+          <option value="">(keine Angabe)</option>
           <option value="einfach">einfach</option>
           <option value="mittel">mittel</option>
           <option value="anspruchsvoll">anspruchsvoll</option>

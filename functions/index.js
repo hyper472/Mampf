@@ -7,6 +7,8 @@ const logger = require("firebase-functions/logger");
 
 initializeApp();
 
+exports.importRezeptAusPdf = require("./import").importRezeptAusPdf;
+
 function dateiendungAusUrl(url) {
   const ohneQuery = url.split("?")[0];
   const punkt = ohneQuery.lastIndexOf(".");
