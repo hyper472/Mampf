@@ -21,6 +21,12 @@ let aktuelleAuswahl = [];
 let bearbeitetesFotoUrl = "";
 let aktuellesDetailRezept = null;
 
+function escapeHtml(text) {
+  return String(text ?? "").replace(/[&<>"']/g, (zeichen) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[zeichen]));
+}
+
 const el = (id) => document.getElementById(id);
 const grid = el("rezept-grid");
 const formDialog = el("rezept-form-dialog");
@@ -77,12 +83,12 @@ function renderGrid(rezepte) {
     const kachel = document.createElement("div");
     kachel.className = "rezept-kachel";
     kachel.innerHTML = `
-      ${r.Foto ? `<img src="${r.Foto}" alt="${r.Titel}" loading="lazy">` : `<div class="kachel-platzhalter">🍽️</div>`}
+      ${r.Foto ? `<img src="${escapeHtml(r.Foto)}" alt="${escapeHtml(r.Titel)}" loading="lazy">` : `<div class="kachel-platzhalter">🍽️</div>`}
       <div class="kachel-info">
-        <h3>${r.Titel || "Ohne Titel"}</h3>
+        <h3>${escapeHtml(r.Titel) || "Ohne Titel"}</h3>
         <div class="kachel-meta">
-          ${r.Kategorie ? `<span>${r.Kategorie}</span>` : ""}
-          ${r.Schwierigkeit ? `<span>${r.Schwierigkeit}</span>` : ""}
+          ${r.Kategorie ? `<span>${escapeHtml(r.Kategorie)}</span>` : ""}
+          ${r.Schwierigkeit ? `<span>${escapeHtml(r.Schwierigkeit)}</span>` : ""}
         </div>
       </div>
     `;
@@ -95,9 +101,9 @@ function addZutatZeile(menge = "", einheit = "", name = "") {
   const zeile = document.createElement("div");
   zeile.className = "zutat-zeile";
   zeile.innerHTML = `
-    <input type="text" class="zutat-menge" placeholder="Menge" value="${menge}">
-    <input type="text" class="zutat-einheit" placeholder="Einheit" value="${einheit}">
-    <input type="text" class="zutat-name" placeholder="Zutat" value="${name}">
+    <input type="text" class="zutat-menge" placeholder="Menge" value="${escapeHtml(menge)}">
+    <input type="text" class="zutat-einheit" placeholder="Einheit" value="${escapeHtml(einheit)}">
+    <input type="text" class="zutat-name" placeholder="Zutat" value="${escapeHtml(name)}">
     <button type="button" class="zutat-entfernen">✕</button>
   `;
   zeile.querySelector(".zutat-entfernen").addEventListener("click", () => zeile.remove());
@@ -232,25 +238,25 @@ async function loescheRezept(rezept) {
 function zeigeDetail(rezept) {
   aktuellesDetailRezept = rezept;
   const zutatenHtml = (rezept.Zutaten || [])
-    .map((z) => `<li>${[z.Menge, z.Einheit, z.Name].filter(Boolean).join(" ")}</li>`)
+    .map((z) => `<li>${escapeHtml([z.Menge, z.Einheit, z.Name].filter(Boolean).join(" "))}</li>`)
     .join("");
-  const tagsHtml = (rezept.Tags || []).map((t) => `<span>${t}</span>`).join("");
+  const tagsHtml = (rezept.Tags || []).map((t) => `<span>${escapeHtml(t)}</span>`).join("");
 
   el("detail-inhalt").innerHTML = `
-    ${rezept.Foto ? `<img src="${rezept.Foto}" alt="${rezept.Titel}">` : ""}
-    <h2>${rezept.Titel || "Ohne Titel"}</h2>
+    ${rezept.Foto ? `<img src="${escapeHtml(rezept.Foto)}" alt="${escapeHtml(rezept.Titel)}">` : ""}
+    <h2>${escapeHtml(rezept.Titel) || "Ohne Titel"}</h2>
     <p class="kachel-meta">
-      ${rezept.Autor ? `<span>Autor: ${rezept.Autor}</span>` : ""}
-      ${rezept.Kategorie ? `<span>${rezept.Kategorie}</span>` : ""}
-      ${rezept.Schwierigkeit ? `<span>${rezept.Schwierigkeit}</span>` : ""}
-      ${rezept.Portionen ? `<span>${rezept.Portionen} Portionen</span>` : ""}
-      ${rezept.Zubereitungszeit ? `<span>${rezept.Zubereitungszeit} Min.</span>` : ""}
+      ${rezept.Autor ? `<span>Autor: ${escapeHtml(rezept.Autor)}</span>` : ""}
+      ${rezept.Kategorie ? `<span>${escapeHtml(rezept.Kategorie)}</span>` : ""}
+      ${rezept.Schwierigkeit ? `<span>${escapeHtml(rezept.Schwierigkeit)}</span>` : ""}
+      ${rezept.Portionen ? `<span>${escapeHtml(rezept.Portionen)} Portionen</span>` : ""}
+      ${rezept.Zubereitungszeit ? `<span>${escapeHtml(rezept.Zubereitungszeit)} Min.</span>` : ""}
     </p>
     ${zutatenHtml ? `<h3>Zutaten</h3><ul class="detail-zutaten">${zutatenHtml}</ul>` : ""}
-    ${rezept.Zubereitung ? `<h3>Zubereitung</h3><p class="detail-zubereitung">${rezept.Zubereitung}</p>` : ""}
+    ${rezept.Zubereitung ? `<h3>Zubereitung</h3><p class="detail-zubereitung">${escapeHtml(rezept.Zubereitung)}</p>` : ""}
     ${tagsHtml ? `<p class="detail-tags">${tagsHtml}</p>` : ""}
-    ${rezept.Quelle ? `<p>Quelle: ${rezept.Quelle}</p>` : ""}
-    ${rezept.Notizen ? `<p>Notizen: ${rezept.Notizen}</p>` : ""}
+    ${rezept.Quelle ? `<p>Quelle: ${escapeHtml(rezept.Quelle)}</p>` : ""}
+    ${rezept.Notizen ? `<p>Notizen: ${escapeHtml(rezept.Notizen)}</p>` : ""}
   `;
   detailDialog.showModal();
 }
