@@ -324,6 +324,19 @@ el("btn-detail-bearbeiten").addEventListener("click", () => {
   openForm(aktuellesDetailRezept);
 });
 
+el("btn-detail-export").addEventListener("click", async () => {
+  const button = el("btn-detail-export");
+  button.disabled = true;
+  try {
+    await exportRecipesToDocx([aktuellesDetailRezept]);
+  } catch (fehler) {
+    console.error("Export fehlgeschlagen:", fehler);
+    alert("Export fehlgeschlagen: " + fehler.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
 el("btn-export").addEventListener("click", async () => {
   const button = el("btn-export");
   button.disabled = true;
