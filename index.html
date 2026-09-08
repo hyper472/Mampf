@@ -24,7 +24,10 @@
 <header class="kopfleiste">
   <h1>Mampf! 🍲</h1>
   <div class="werkzeugleiste">
-    <input type="search" id="suchfeld" placeholder="Suche nach Titel, Zutat oder Tag …">
+    <div class="feld-mit-loeschen">
+      <input type="text" id="suchfeld" placeholder="Suche nach Titel, Zutat oder Tag …">
+      <button type="button" class="feld-loeschen" data-target="suchfeld" aria-label="Suche löschen" hidden>✕</button>
+    </div>
     <select id="filter-kategorie">
       <option value="">Alle Kategorien</option>
     </select>
@@ -34,7 +37,10 @@
       <option value="mittel">mittel</option>
       <option value="anspruchsvoll">anspruchsvoll</option>
     </select>
-    <input type="text" id="filter-tag" placeholder="Tag filtern …" list="tag-vorschlaege">
+    <div class="feld-mit-loeschen">
+      <input type="text" id="filter-tag" placeholder="Tag filtern …" list="tag-vorschlaege">
+      <button type="button" class="feld-loeschen" data-target="filter-tag" aria-label="Tag-Filter löschen" hidden>✕</button>
+    </div>
     <datalist id="tag-vorschlaege"></datalist>
     <button id="btn-aktualisieren" title="Neu laden">⟳ Aktualisieren</button>
   </div>

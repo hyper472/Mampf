@@ -37,6 +37,29 @@ body {
   margin-bottom: 0.5rem;
 }
 
+.feld-mit-loeschen {
+  position: relative;
+  display: inline-flex;
+}
+.feld-mit-loeschen input { padding-right: 1.8rem; }
+.feld-loeschen {
+  position: absolute;
+  right: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #6b6258;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.feld-loeschen:hover { background: var(--farbe-akzent-hell); filter: none; }
+
 input, select, textarea, button {
   font: inherit;
   padding: 0.5rem;

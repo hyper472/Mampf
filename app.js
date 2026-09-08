@@ -307,7 +307,22 @@ function zeigeDetail(rezept) {
   detailDialog.showModal();
 }
 
+function initialisiereFeldLoeschen() {
+  for (const button of document.querySelectorAll(".feld-loeschen")) {
+    const input = el(button.dataset.target);
+    const aktualisiereSichtbarkeit = () => { button.hidden = !input.value; };
+    aktualisiereSichtbarkeit();
+    input.addEventListener("input", aktualisiereSichtbarkeit);
+    button.addEventListener("click", () => {
+      input.value = "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+    });
+  }
+}
+
 populateKategorieSelects();
+initialisiereFeldLoeschen();
 ladeRezepte();
 
 el("suchfeld").addEventListener("input", wendeFilterAn);
