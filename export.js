@@ -116,6 +116,11 @@ async function bildeRezeptAbsaetze(r, istErstesRezept) {
   return absaetze;
 }
 
+function dateinameAusTitel(titel) {
+  const bereinigt = (titel || "").replace(/[\\/:*?"<>|]/g, "").trim();
+  return bereinigt || "Rezept";
+}
+
 export async function exportRecipesToDocx(rezepte) {
   if (!rezepte.length) {
     alert("Keine Rezepte in der aktuellen Auswahl zum Exportieren.");
@@ -146,10 +151,12 @@ export async function exportRecipesToDocx(rezepte) {
   });
 
   const blob = await Packer.toBlob(doc);
-  const datum = new Date().toISOString().slice(0, 10);
+  const dateiname = rezepte.length === 1
+    ? `${dateinameAusTitel(rezepte[0].Titel)}.docx`
+    : `Mampf-Rezepte-${new Date().toISOString().slice(0, 10)}.docx`;
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = `Mampf-Rezepte-${datum}.docx`;
+  link.download = dateiname;
   link.click();
   URL.revokeObjectURL(link.href);
 }
