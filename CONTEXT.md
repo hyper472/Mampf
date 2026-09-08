@@ -131,7 +131,17 @@ Familien-Traffic irrelevant) — bei Bedarf nachrüstbar.
 
 **Einzelrezept-Export:** Neben dem Toolbar-Export (gefilterte Auswahl) gibt es im
 Detail-Dialog einen eigenen Button "Als Word exportieren", der nur das gerade
-angezeigte Rezept exportiert (`exportRecipesToDocx([aktuellesDetailRezept])`).
+angezeigte Rezept exportiert (`exportRecipesToDocx([aktuellesDetailRezept])`). Der
+Dateiname übernimmt bei Einzelexport den Rezepttitel (dateisystem-ungültige Zeichen
+entfernt), beim Mehrfachexport bleibt es beim generischen "Mampf-Rezepte-<Datum>".
+
+**Zutaten umsortieren:** Ziehgriff (`.zutat-griff`) pro Zutatenzeile, Umsortieren per
+Pointer Events (nicht natives HTML5-Drag-and-Drop, das funktioniert auf iOS/Mobile-
+Safari nicht). Bewegungs-/Loslassen-Listener hängen an `document`, nicht am Griff
+selbst — der Griff wandert während des Ziehens per `insertBefore` durchs DOM, das
+bricht `setPointerCapture` an einem bewegten Element in manchen Browsern ab. Beim
+Speichern wird die Reihenfolge automatisch aus der DOM-Reihenfolge übernommen
+(`sammleZutatenAusFormular()` liest ohnehin `querySelectorAll` in DOM-Order).
 
 ---
 
