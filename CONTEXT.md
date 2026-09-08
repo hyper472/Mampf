@@ -61,6 +61,13 @@ Die Firebase-Web-Config in `firebase-config.js` ist kein Geheimnis (liegt ohnehi
 öffentlich im ausgelieferten Client-JS), Schutz besteht nur durch Kenntnis des
 Links.
 
+**HTML-Escaping (seit Sicherheitsfix):** Da Firestore-Schreibzugriff offen ist, könnte
+jeder Betrachter beliebigen Inhalt in ein Rezeptfeld schreiben. `app.js` escaped daher
+alle Firestore-Feldwerte (`escapeHtml()`) vor dem Einsetzen per `innerHTML` — Titel,
+Kategorie, Schwierigkeit, Zutaten, Zubereitung, Tags, Quelle, Notizen, Foto-URL. Bei
+neuen Stellen, die Rezeptdaten rendern, immer `escapeHtml()` verwenden statt direktem
+Template-String-Einsatz.
+
 ---
 
 ## Funktionen (Überblick)
@@ -85,8 +92,15 @@ Links.
 | `importRezeptAusPdf` | HTTP (Token-geschützt) | Schickt PDF an Claude (Tool-Use), liefert strukturierte Rezeptdaten |
 
 **Secrets** (Google Secret Manager, via `firebase functions:secrets:set`):
-- `ANTHROPIC_API_KEY` — Anthropic-API-Key für den PDF-Import
+- `ANTHROPIC_API_KEY` — Anthropic-API-Key für den PDF-Import. Firebase-Secrets verschwinden
+  nicht von selbst — wenn der Import mit 401 fehlschlägt, ist der Key bei Anthropic
+  ungültig/gelöscht worden, nicht das Firebase-Secret kaputt. Keys bei der Erstellung
+  IMMER sprechend benennen (z.B. "Mampf PDF-Import"), sonst werden sie bei
+  Aufräumaktionen in der Anthropic-Console versehentlich als "alter, unbenutzter Key"
+  gelöscht (ist schon einmal passiert).
 - `MAMPF_IMPORT_TOKEN` — Token gegen automatisierten Bot-Missbrauch der Import-Function (kein Schutz gegen gezielte Zugriffe, das Token steht im Client-JS — siehe unten)
+- `GMAIL_APP_PASSWORT` — Google-App-Passwort für `hyper472@gmail.com` (2FA-Konto),
+  ausschließlich für den Alarm-Mail-Versand bei ungültigem Anthropic-Key (siehe unten)
 
 ### docx-Export
 Library `docx` (dolanmiu/docx) als UMD-Build per CDN, `ImageRun` mit
@@ -106,6 +120,18 @@ das im Client-Code steht und daher öffentlich sichtbar ist — bewusste
 Entscheidung, schützt nur vor automatisiertem Bot-Scanning offener
 Cloud-Function-URLs, nicht vor gezielten Zugriffen. Ergänzend sollte in der
 Anthropic-Console ein monatliches Ausgaben-Limit gesetzt sein (Kostendeckel).
+
+**Mail-Alarm bei ungültigem Key:** Schlägt der Anthropic-Aufruf mit HTTP 401 fehl
+(`fehler.status === 401`, per Anthropic-SDK-Fehlerklasse `AuthenticationError`),
+verschickt die Function automatisch eine Warn-Mail (nodemailer, Gmail-SMTP, Secret
+`GMAIL_APP_PASSWORT`) von `hyper472@gmail.com` an `h.berg@mac.com`. Andere Fehler
+(kaputtes PDF, Timeout etc.) lösen bewusst keine Mail aus, um Spam zu vermeiden. Kein
+Throttling bei wiederholten 401 in kurzer Zeit (bewusst einfach gehalten, für
+Familien-Traffic irrelevant) — bei Bedarf nachrüstbar.
+
+**Einzelrezept-Export:** Neben dem Toolbar-Export (gefilterte Auswahl) gibt es im
+Detail-Dialog einen eigenen Button "Als Word exportieren", der nur das gerade
+angezeigte Rezept exportiert (`exportRecipesToDocx([aktuellesDetailRezept])`).
 
 ---
 

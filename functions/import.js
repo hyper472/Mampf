@@ -1,10 +1,33 @@
 const { onRequest } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const Anthropic = require("@anthropic-ai/sdk");
+const nodemailer = require("nodemailer");
 const logger = require("firebase-functions/logger");
 
 const anthropicApiKey = defineSecret("ANTHROPIC_API_KEY");
 const importToken = defineSecret("MAMPF_IMPORT_TOKEN");
+const gmailAppPasswort = defineSecret("GMAIL_APP_PASSWORT");
+
+const ALARM_ABSENDER = "hyper472@gmail.com";
+const ALARM_EMPFAENGER = "h.berg@mac.com";
+
+async function sendeAlarmMail(fehlermeldung) {
+  try {
+    const transport = nodemailer.createTransport({
+      service: "gmail",
+      auth: { user: ALARM_ABSENDER, pass: gmailAppPasswort.value() },
+    });
+    await transport.sendMail({
+      from: ALARM_ABSENDER,
+      to: ALARM_EMPFAENGER,
+      subject: "Mampf!: PDF-Import-Alarm – Anthropic-Key ungültig",
+      text: `Der PDF-Import in Mampf! meldet einen Authentifizierungsfehler (401) von Anthropic.\n\nVermutlich ist der ANTHROPIC_API_KEY abgelaufen oder wurde widerrufen. Bitte einen neuen Key erzeugen und per\nfirebase functions:secrets:set ANTHROPIC_API_KEY\nhinterlegen.\n\nRohe Fehlermeldung:\n${fehlermeldung}`,
+    });
+    logger.info("Alarm-Mail wegen ungültigem Anthropic-Key verschickt.");
+  } catch (mailFehler) {
+    logger.error("Alarm-Mail konnte nicht verschickt werden:", mailFehler);
+  }
+}
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
@@ -57,7 +80,7 @@ function setzeCorsHeader(res) {
 }
 
 exports.importRezeptAusPdf = onRequest(
-  { secrets: [anthropicApiKey, importToken], timeoutSeconds: 120, memory: "512MiB" },
+  { secrets: [anthropicApiKey, importToken, gmailAppPasswort], timeoutSeconds: 120, memory: "512MiB" },
   async (req, res) => {
     setzeCorsHeader(res);
     if (req.method === "OPTIONS") {
@@ -104,6 +127,9 @@ exports.importRezeptAusPdf = onRequest(
       res.json(toolUse.input);
     } catch (fehler) {
       logger.error("PDF-Import fehlgeschlagen:", fehler);
+      if (fehler?.status === 401) {
+        await sendeAlarmMail(fehler.message);
+      }
       res.status(500).json({ fehler: "Import fehlgeschlagen: " + fehler.message });
     }
   }
