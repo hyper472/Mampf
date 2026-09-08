@@ -101,13 +101,59 @@ function addZutatZeile(menge = "", einheit = "", name = "") {
   const zeile = document.createElement("div");
   zeile.className = "zutat-zeile";
   zeile.innerHTML = `
+    <span class="zutat-griff" title="Ziehen zum Umsortieren">⠿</span>
     <input type="text" class="zutat-menge" placeholder="Menge" value="${escapeHtml(menge)}">
     <input type="text" class="zutat-einheit" placeholder="Einheit" value="${escapeHtml(einheit)}">
     <input type="text" class="zutat-name" placeholder="Zutat" value="${escapeHtml(name)}">
     <button type="button" class="zutat-entfernen">✕</button>
   `;
   zeile.querySelector(".zutat-entfernen").addEventListener("click", () => zeile.remove());
+  zeile.querySelector(".zutat-griff").addEventListener("pointerdown", (event) => starteZutatZiehen(event, zeile));
   zutatenListe.appendChild(zeile);
+}
+
+// Umsortieren per Ziehen (Maus + Touch, wie Zwischenziele bei Google Maps) statt
+// nativem HTML5-Drag-and-Drop, da das auf iOS/Mobile-Safari nicht zuverlässig läuft.
+let gezogeneZeile = null;
+
+function ermittleZielZeile(y) {
+  const zeilen = [...zutatenListe.querySelectorAll(".zutat-zeile:not(.wird-gezogen)")];
+  return zeilen.reduce((naechste, zeile) => {
+    const box = zeile.getBoundingClientRect();
+    const versatz = y - box.top - box.height / 2;
+    if (versatz < 0 && (naechste === null || versatz > naechste.versatz)) {
+      return { element: zeile, versatz };
+    }
+    return naechste;
+  }, null)?.element ?? null;
+}
+
+function platziereGezogeneZeileBei(y) {
+  const ziel = ermittleZielZeile(y);
+  if (ziel) zutatenListe.insertBefore(gezogeneZeile, ziel);
+  else zutatenListe.appendChild(gezogeneZeile);
+}
+
+function starteZutatZiehen(event, zeile) {
+  event.preventDefault();
+  gezogeneZeile = zeile;
+  zeile.classList.add("wird-gezogen");
+
+  // Bewegungs-/Loslassen-Listener bewusst an document statt am Griff selbst: Der
+  // Griff wandert während des Ziehens per insertBefore an eine neue Stelle im DOM,
+  // das bricht in manchen Browsern eine per setPointerCapture gesetzte Bindung ab.
+  const beimBewegen = (moveEvent) => platziereGezogeneZeileBei(moveEvent.clientY);
+  const beimLoslassen = (upEvent) => {
+    platziereGezogeneZeileBei(upEvent.clientY);
+    zeile.classList.remove("wird-gezogen");
+    gezogeneZeile = null;
+    document.removeEventListener("pointermove", beimBewegen);
+    document.removeEventListener("pointerup", beimLoslassen);
+    document.removeEventListener("pointercancel", beimLoslassen);
+  };
+  document.addEventListener("pointermove", beimBewegen);
+  document.addEventListener("pointerup", beimLoslassen);
+  document.addEventListener("pointercancel", beimLoslassen);
 }
 
 function sammleZutatenAusFormular() {

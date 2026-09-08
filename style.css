@@ -134,12 +134,22 @@ fieldset {
 
 .zutat-zeile {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
 }
-.zutat-zeile input:nth-child(1) { width: 25%; }
-.zutat-zeile input:nth-child(2) { width: 25%; }
-.zutat-zeile input:nth-child(3) { flex: 1; }
+.zutat-zeile.wird-gezogen { opacity: 0.4; }
+.zutat-griff {
+  cursor: grab;
+  touch-action: none;
+  padding: 0 0.25rem;
+  color: #6b6258;
+  user-select: none;
+  flex: 0;
+}
+.zutat-zeile .zutat-menge { width: 22%; }
+.zutat-zeile .zutat-einheit { width: 22%; }
+.zutat-zeile .zutat-name { flex: 1; }
 .zutat-zeile button { flex: 0; }
 
 .foto-vorschau {
