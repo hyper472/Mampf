@@ -78,11 +78,13 @@ Template-String-Einsatz.
 | `index.html` | HTML-Grundgerüst, Formular, Kachelansicht |
 | `style.css` | Layout |
 | `firebase-config.js` | Firebase-Projektkonfiguration |
-| `app.js` | Firebase-Init, CRUD, Foto-Upload+Kompression (Canvas, max. 1600px, JPEG q0.8) |
+| `app.js` | Firebase-Init, CRUD, Foto-Upload, Import/Restore-Ausführung (Firestore-Schreibzugriff) |
 | `filter.js` | Such-/Filterlogik |
 | `export.js` | docx-Export (Foto oben rechts via floating/wrap, Verdana 14pt) |
-| `backup-manual.js` | Manueller Backup-Button (JSZip per CDN) |
+| `backup-manual.js` | Manueller Backup-Button, erzeugt `.mampf`-Dateien |
 | `import.js` | KI-gestützter PDF-Import (ruft Cloud Function auf) |
+| `datenimport.js` | `.mampf`-Restore/Massenimport: Parsen, Validieren, Dubletten-/Konflikt-Planung (kein Firebase-Zugriff, reine Logik) |
+| `bildwerkzeuge.js` | Gemeinsame Foto-Verkleinerung (Canvas, 640×480-Bounding-Box, JPEG q0.8) für Upload und `.mampf`-Export |
 
 ### Cloud Functions (`functions/`)
 | Function | Typ | Zweck |
@@ -143,6 +145,54 @@ bricht `setPointerCapture` an einem bewegten Element in manchen Browsern ab. Bei
 Speichern wird die Reihenfolge automatisch aus der DOM-Reihenfolge übernommen
 (`sammleZutatenAusFormular()` liest ohnehin `querySelectorAll` in DOM-Order).
 
+### Backup, Restore und Massenimport — das `.mampf`-Format
+Eigenes, an Dwights `.dwight`-Format angelehntes JSON-Format (Endung `.mampf`,
+eine einzige Datei, Fotos als Base64 eingebettet statt ZIP+Bilddateien):
+```json
+{
+  "format": "mampf",
+  "schema_version": 1,
+  "exported_at": "2026-09-09T21:00:00.000Z",
+  "rezepte": [
+    {
+      "id": "firestoreDocId",
+      "Titel": "...", "...": "... (alle Datenmodell-Felder oben)",
+      "ErstelltAm": { "seconds": 123, "nanoseconds": 456 },
+      "Foto": "https://... (Original-URL, informativ)",
+      "FotoBase64": "data:image/jpeg;base64,...", "FotoDateiname": "abc123.jpg"
+    }
+  ]
+}
+```
+`id`/`ErstelltAm`/`FotoBase64` sind optional. **Ihr Vorhandensein entscheidet pro
+Rezept automatisch den Modus** — kein separater Umschalter, ein Button für Restore
+und Massenimport (`btn-mampf-import`):
+- **Hat der Eintrag eine `id`** (= eigenes Backup, Restore-Fall): `setDoc` auf genau
+  diese id, `ErstelltAm` aus der Datei übernommen (Rundtrip-Kriterium: zweites
+  Backup nach einem Restore ist inhaltlich identisch zum ersten, mit Ausnahme des
+  Felds `Foto` — dessen URL/Token ändert sich bei jedem Storage-Upload zwangsläufig).
+  Existiert die id schon in der Ziel-Collection, wird das Dokument **überschrieben**
+  (Idempotenz bei mehrfachem Restore) — die Vorschau markiert das deutlich als
+  "ÜBERSCHREIBEN" statt es leise zu tun.
+- **Fehlt die `id`** (= fremdes/handgeschriebenes JSON, Massenimport-Fall): `addDoc`
+  mit neuer id, `ErstelltAm` frisch per `serverTimestamp()`. Titel-Kollisionen werden
+  nie übersprungen/ersetzt, sondern wie bei Dwights `.dwight`-Import durchnummeriert
+  ("Titel (2)", "Titel (3)").
+
+**Ablauf:** Datei wählen → `datenimport.js` liest und validiert jeden Datensatz
+einzeln (Pflichtfelder, Typen, Kategorie/Schwierigkeit nur falls in der festen Liste
+sonst leer statt Datensatz zu verwerfen) → Vorschau-Dialog mit einer Zeile pro
+Rezept (angelegt/umbenannt/überschreiben/nicht importiert+Grund) → eine Bestätigung
+→ `app.js` schreibt jeden gültigen Datensatz einzeln (kein `writeBatch`, ein
+kaputter Datensatz blockiert die anderen nicht) → Sammelmeldung am Ende. Ein
+JSON ohne `.mampf`-Umschlag (blankes Array) wird ebenfalls akzeptiert.
+
+Fotos werden vor dem Embedding/Upload über `bildwerkzeuge.js` auf 640×480 verkleinert
+(reicht für alle Anzeigegrößen in der App, max. 300px) — gilt seit diesem Umbau auch
+für den normalen Foto-Upload (vorher 1600px). Ein beim Restore nicht ladbares Foto
+(z.B. Backup aus einem alten Firebase-Projekt) blockiert das Rezept nicht — Foto-Feld
+bleibt leer, wird in der Abschlussmeldung aufgelistet.
+
 ---
 
 ## Bekannte Einschränkungen
@@ -158,7 +208,7 @@ Speichern wird die Reihenfolge automatisch aus der DOM-Reihenfolge übernommen
 | Datei | Zweck |
 |---|---|
 | `index.html`, `style.css` | Grundgerüst |
-| `app.js`, `filter.js`, `export.js`, `backup-manual.js`, `import.js` | Frontend-Logik |
+| `app.js`, `filter.js`, `export.js`, `backup-manual.js`, `import.js`, `datenimport.js`, `bildwerkzeuge.js` | Frontend-Logik |
 | `firebase-config.js` | Firebase-Projektkonfiguration |
 | `functions/` | Cloud Functions (Backup, PDF-Import) |
 | `firestore.rules`, `storage.rules`, `firebase.json`, `.firebaserc` | Firebase-Konfiguration |

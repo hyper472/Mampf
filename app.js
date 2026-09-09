@@ -1,9 +1,10 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
 import {
-  getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp,
+  getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, setDoc,
+  serverTimestamp, Timestamp,
 } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 import {
-  getStorage, ref, uploadBytes, getDownloadURL, deleteObject,
+  getStorage, ref, uploadBytes, uploadString, getDownloadURL, deleteObject,
 } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-storage.js";
 
 import { firebaseConfig } from "./firebase-config.js";
@@ -11,6 +12,8 @@ import { KATEGORIEN, applyFilters, sammleTagVorschlaege } from "./filter.js";
 import { exportRecipesToDocx } from "./export.js";
 import { downloadManualBackup } from "./backup-manual.js";
 import { importRezeptAusPdf } from "./import.js";
+import { verkleinereFoto } from "./bildwerkzeuge.js";
+import { leseMampfDatei, planeImport } from "./datenimport.js";
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
@@ -20,6 +23,7 @@ let alleRezepte = [];
 let aktuelleAuswahl = [];
 let bearbeitetesFotoUrl = "";
 let aktuellesDetailRezept = null;
+let aktuellerImportPlan = null;
 
 function escapeHtml(text) {
   return String(text ?? "").replace(/[&<>"']/g, (zeichen) => ({
@@ -168,33 +172,6 @@ function sammleZutatenAusFormular() {
   return zutaten;
 }
 
-function ladeBildElement(file) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const bild = new Image();
-    bild.onload = () => resolve({ bild, url });
-    bild.onerror = reject;
-    bild.src = url;
-  });
-}
-
-async function komprimiereFoto(file) {
-  const MAX_DIM = 1600;
-  const { bild, url } = await ladeBildElement(file);
-  try {
-    const skala = Math.min(1, MAX_DIM / Math.max(bild.naturalWidth, bild.naturalHeight));
-    const breite = Math.round(bild.naturalWidth * skala);
-    const hoehe = Math.round(bild.naturalHeight * skala);
-    const canvas = document.createElement("canvas");
-    canvas.width = breite;
-    canvas.height = hoehe;
-    canvas.getContext("2d").drawImage(bild, 0, 0, breite, hoehe);
-    return await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.8));
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 function openForm(rezept, { titelText } = {}) {
   form.reset();
   zutatenListe.innerHTML = "";
@@ -250,7 +227,7 @@ async function speichereRezept() {
 
   const neueDatei = el("feld-foto").files[0];
   if (neueDatei) {
-    const komprimiert = await komprimiereFoto(neueDatei);
+    const komprimiert = await verkleinereFoto(neueDatei);
     const dateiRef = ref(storage, `fotos/${crypto.randomUUID()}.jpg`);
     await uploadBytes(dateiRef, komprimiert);
     daten.Foto = await getDownloadURL(dateiRef);
@@ -305,6 +282,78 @@ function zeigeDetail(rezept) {
     ${rezept.Notizen ? `<p>Notizen: ${escapeHtml(rezept.Notizen)}</p>` : ""}
   `;
   detailDialog.showModal();
+}
+
+const IMPORT_STATUS_TEXT = {
+  anlegen: "wird angelegt",
+  umbenannt: "wird angelegt (umbenannt, Titel existiert schon)",
+  ueberschreiben: "wird ÜBERSCHRIEBEN (Rezept mit dieser ID existiert bereits)",
+};
+
+function zeigeImportVorschau(plan) {
+  const gueltig = plan.filter((p) => p.status !== "ungueltig");
+  const ungueltig = plan.filter((p) => p.status === "ungueltig");
+
+  el("import-vorschau-zusammenfassung").textContent =
+    `${plan.length} Rezept(e) in der Datei: ${gueltig.length} werden importiert, ${ungueltig.length} nicht.`;
+
+  el("import-vorschau-liste").innerHTML = plan.map((p) => {
+    if (p.status === "ungueltig") {
+      return `<li class="import-status-ungueltig">${escapeHtml(p.titel)} — nicht importiert: ${escapeHtml(p.grund)}</li>`;
+    }
+    return `<li class="import-status-${p.status}">${escapeHtml(p.titel)} — ${IMPORT_STATUS_TEXT[p.status]}</li>`;
+  }).join("");
+
+  el("btn-import-bestaetigen").disabled = gueltig.length === 0;
+  el("import-vorschau-dialog").showModal();
+}
+
+async function fuehreDatenimportAus(plan) {
+  let angelegt = 0;
+  let umbenanntCount = 0;
+  const fehlgeschlagen = [];
+  const fotoWarnungen = [];
+
+  for (const posten of plan) {
+    if (posten.status === "ungueltig") continue;
+    const { eintrag, titel } = posten;
+
+    try {
+      let fotoUrl = eintrag.daten.Foto || "";
+
+      if (eintrag.fotoBase64) {
+        try {
+          const dateiRef = ref(storage, `fotos/${crypto.randomUUID()}.jpg`);
+          await uploadString(dateiRef, eintrag.fotoBase64, "data_url");
+          fotoUrl = await getDownloadURL(dateiRef);
+        } catch (fotoFehler) {
+          fotoWarnungen.push(`${titel}: ${fotoFehler.message}`);
+          fotoUrl = "";
+        }
+      }
+
+      const daten = { ...eintrag.daten, Foto: fotoUrl };
+
+      if (eintrag.id) {
+        // Restore: alte id + alten Zeitstempel behalten (Rundtrip-Kriterium).
+        daten.ErstelltAm = eintrag.erstelltAm
+          ? new Timestamp(eintrag.erstelltAm.seconds, eintrag.erstelltAm.nanoseconds)
+          : serverTimestamp();
+        await setDoc(doc(db, "rezepte", eintrag.id), daten);
+      } else {
+        // Massenimport: neue id, frischer Zeitstempel.
+        daten.ErstelltAm = serverTimestamp();
+        await addDoc(collection(db, "rezepte"), daten);
+      }
+
+      angelegt++;
+      if (posten.status === "umbenannt") umbenanntCount++;
+    } catch (fehler) {
+      fehlgeschlagen.push(`${titel}: ${fehler.message}`);
+    }
+  }
+
+  return { angelegt, umbenanntCount, fehlgeschlagen, fotoWarnungen };
 }
 
 function initialisiereFeldLoeschen() {
@@ -421,5 +470,47 @@ el("btn-backup").addEventListener("click", async () => {
     alert("Backup fehlgeschlagen: " + fehler.message);
   } finally {
     button.disabled = false;
+  }
+});
+
+el("btn-mampf-import").addEventListener("click", () => el("feld-mampf-import").click());
+el("feld-mampf-import").addEventListener("change", async () => {
+  const datei = el("feld-mampf-import").files[0];
+  el("feld-mampf-import").value = "";
+  if (!datei) return;
+  try {
+    const rohliste = await leseMampfDatei(datei);
+    aktuellerImportPlan = planeImport(rohliste, alleRezepte);
+    zeigeImportVorschau(aktuellerImportPlan);
+  } catch (fehler) {
+    console.error("Import-Datei konnte nicht gelesen werden:", fehler);
+    alert("Datei konnte nicht gelesen werden: " + fehler.message);
+  }
+});
+
+el("btn-import-abbrechen").addEventListener("click", () => {
+  aktuellerImportPlan = null;
+  el("import-vorschau-dialog").close();
+});
+
+el("btn-import-bestaetigen").addEventListener("click", async () => {
+  const button = el("btn-import-bestaetigen");
+  button.disabled = true;
+  try {
+    const ergebnis = await fuehreDatenimportAus(aktuellerImportPlan);
+    el("import-vorschau-dialog").close();
+    await ladeRezepte();
+
+    let meldung = `${ergebnis.angelegt} Rezept(e) importiert.`;
+    if (ergebnis.umbenanntCount) meldung += `\n${ergebnis.umbenanntCount} davon umbenannt (Titel existierte schon).`;
+    if (ergebnis.fotoWarnungen.length) meldung += "\n\nFotos nicht wiederherstellbar:\n" + ergebnis.fotoWarnungen.join("\n");
+    if (ergebnis.fehlgeschlagen.length) meldung += "\n\nFehlgeschlagen:\n" + ergebnis.fehlgeschlagen.join("\n");
+    alert(meldung);
+  } catch (fehler) {
+    console.error("Import fehlgeschlagen:", fehler);
+    alert("Import fehlgeschlagen: " + fehler.message);
+  } finally {
+    button.disabled = false;
+    aktuellerImportPlan = null;
   }
 });

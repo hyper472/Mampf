@@ -209,3 +209,23 @@ fieldset {
 }
 
 #lade-hinweis { color: #6b6258; padding: 2rem; text-align: center; grid-column: 1 / -1; }
+
+#import-vorschau-zusammenfassung { font-weight: 600; }
+#import-vorschau-liste {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+  max-height: 50vh;
+  overflow-y: auto;
+  border: 1px solid var(--farbe-rahmen);
+  border-radius: 6px;
+}
+#import-vorschau-liste li {
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--farbe-rahmen);
+  font-size: 0.9rem;
+}
+#import-vorschau-liste li:last-child { border-bottom: none; }
+.import-status-ungueltig { color: #b3261e; }
+.import-status-umbenannt { color: #8a6d1f; }
+.import-status-ueberschreiben { color: #b3261e; font-weight: 600; }

@@ -50,6 +50,8 @@
     <input type="file" id="feld-pdf-import" accept="application/pdf" hidden>
     <button id="btn-export">⇩ Export als Word (.docx)</button>
     <button id="btn-backup">⇩ Backup herunterladen</button>
+    <button id="btn-mampf-import">⇧ Aus .mampf-Datei importieren</button>
+    <input type="file" id="feld-mampf-import" accept=".mampf" hidden>
   </div>
 </header>
 
@@ -111,6 +113,16 @@
     <button type="button" id="btn-detail-bearbeiten">Bearbeiten</button>
     <button type="button" id="btn-detail-export">⇩ Als Word exportieren</button>
     <button type="button" id="btn-detail-schliessen">Schließen</button>
+  </div>
+</dialog>
+
+<dialog id="import-vorschau-dialog">
+  <h2>Import-Vorschau</h2>
+  <p id="import-vorschau-zusammenfassung"></p>
+  <ul id="import-vorschau-liste"></ul>
+  <div class="formular-aktionen">
+    <button type="button" id="btn-import-abbrechen">Abbrechen</button>
+    <button type="button" id="btn-import-bestaetigen">Importieren</button>
   </div>
 </dialog>
 
