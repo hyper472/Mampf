@@ -193,6 +193,18 @@ für den normalen Foto-Upload (vorher 1600px). Ein beim Restore nicht ladbares F
 (z.B. Backup aus einem alten Firebase-Projekt) blockiert das Rezept nicht — Foto-Feld
 bleibt leer, wird in der Abschlussmeldung aufgelistet.
 
+**Voraussetzung: CORS auf dem Storage-Bucket.** Der `.mampf`-Export lädt Fotos per
+`fetch()` herunter, um sie einzubetten — das erfordert (anders als ein simples
+`<img src="…">`) eine CORS-Freigabe auf dem Bucket, sonst schlägt der Download mit
+einem Browser-Fehler fehl (Safari meldet nur `TypeError: Load failed`, wenig
+aussagekräftig) und das Rezept landet mit `FotoFehler` statt `FotoBase64` in der
+Datei. Einmalig gesetzt am 2026-09-10 via:
+```
+gsutil cors set cors.json gs://mampf-298af.firebasestorage.app
+```
+mit `cors.json` = `[{"origin": ["https://hyper472.github.io"], "method": ["GET"], "maxAgeSeconds": 3600}]`.
+Muss bei einem neuen/anderen Bucket (z.B. Projekt-Umzug) erneut gesetzt werden.
+
 ---
 
 ## Bekannte Einschränkungen
