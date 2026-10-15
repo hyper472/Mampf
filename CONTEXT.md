@@ -228,3 +228,12 @@ Muss bei einem neuen/anderen Bucket (z.B. Projekt-Umzug) erneut gesetzt werden.
 | `apple-touch-icon.png`, `favicon-*.png`, `icon-512.png`, `icon-source.png` | App-Icon (iPhone-Homescreen + Favicon) |
 | `README.md` | Kurzanleitung |
 | `CONTEXT.md` | Diese Datei – technische Dokumentation |
+
+
+---
+
+## Aufräumen 2026-10-15 (Nachtrag): `functions/node_modules` entfernt
+
+Das lokale `functions/node_modules` (75 MB, git-ignoriert) liegt im Löschordner; die Live-App (GitHub Pages +
+Firebase) ist davon unberührt. **Neu aufbauen:** `cd functions && npm install` (Node 22 laut `package.json`),
+vor einem lokalen Test oder `firebase deploy`.
