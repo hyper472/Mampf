@@ -115,6 +115,7 @@ Template-String-Einsatz.
   nach Abschluss, weil der Knopf selbst der Fortschrittsanzeiger ist.
 - **Notizen** sind am Bildschirm und im Word-Export ein eigener Abschnitt mit
   Überschrift (wie Zutaten/Zubereitung), Zeilenumbrüche bleiben erhalten.
+- **Detailansicht** bei Breite bis 600px: die vier Knöpfe stehen im 2×2-Raster.
 
 ### docx-Export
 Library `docx` (dolanmiu/docx) als UMD-Build per CDN, `ImageRun` mit

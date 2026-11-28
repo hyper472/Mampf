@@ -256,3 +256,12 @@ fieldset {
     overscroll-behavior: contain;
   }
 }
+
+/* Schmale Bildschirme: die vier Knöpfe der Detailansicht in zwei Reihen,
+   sonst wird "Löschen" links aus dem Fenster geschoben. */
+@media (max-width: 600px) {
+  #rezept-detail-dialog .formular-aktionen {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
