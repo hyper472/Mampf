@@ -118,6 +118,9 @@ Template-String-Einsatz.
   Überschrift (wie Zutaten/Zubereitung), Zeilenumbrüche bleiben erhalten.
 - **Detailansicht** bei Breite bis 600px: die vier Knöpfe stehen im 2×2-Raster.
 
+**Versionsanzeige:** steht fest in `index.html` (`<span class="version">`) neben dem
+Namen und ist **bei jeder neuen Version von Hand mitzuziehen**.
+
 ### Portionen umrechnen (v1.4.0)
 `portionen.js` (reine Logik) für Detailansicht und Word-Einzelexport. **Nur Anzeige,
 nie gespeichert** (Entscheidung HB): `skaliereRezept` liefert eine Kopie;

@@ -30,6 +30,12 @@ body {
   color: var(--farbe-akzent);
 }
 
+.kopfleiste h1 .version {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #6b6258;
+}
+
 .werkzeugleiste {
   display: flex;
   flex-wrap: wrap;
