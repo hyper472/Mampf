@@ -110,7 +110,10 @@ async function bildeRezeptAbsaetze(r, istErstesRezept) {
     absaetze.push(new Paragraph({ text: `Quelle: ${r.Quelle}` }));
   }
   if (r.Notizen) {
-    absaetze.push(new Paragraph({ text: `Notizen: ${r.Notizen}` }));
+    absaetze.push(new Paragraph({ children: [new TextRun({ text: "Notizen", bold: true })], spacing: { before: 200 } }));
+    for (const zeile of r.Notizen.split("\n")) {
+      if (zeile.trim()) absaetze.push(new Paragraph({ text: zeile }));
+    }
   }
 
   return absaetze;

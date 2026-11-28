@@ -104,6 +104,18 @@ Template-String-Einsatz.
 - `GMAIL_APP_PASSWORT` — Google-App-Passwort für `hyper472@gmail.com` (2FA-Konto),
   ausschließlich für den Alarm-Mail-Versand bei ungültigem Anthropic-Key (siehe unten)
 
+### iPhone-Menü und Notizen (seit 28.11.2026, v1.3.0)
+- **Aufklappmenü nur auf dem iPhone:** Sichtbar bleiben Titel, Suche und `☰ Menü`.
+  Filter, Aktualisieren und alle Aktionen sind eingeklappt (CSS-Klasse `menue-inhalt`,
+  geöffnet über `.kopfleiste.menue-offen`). Media-Query: `pointer: coarse` **und**
+  (Breite bis 600px oder Höhe bis 500px). Mac und iPad (ab 744px Breite) bleiben
+  unverändert. Ausnahme: sehr schmale Split-View auf dem iPad zeigt auch das Menü.
+- `☰ Menü (n)` zählt die aktiven eingeklappten Filter (die Suche zählt nicht mit).
+- Das Menü schließt nach Aktionen. PDF-Import, Word-Export und Backup schließen erst
+  nach Abschluss, weil der Knopf selbst der Fortschrittsanzeiger ist.
+- **Notizen** sind am Bildschirm und im Word-Export ein eigener Abschnitt mit
+  Überschrift (wie Zutaten/Zubereitung), Zeilenumbrüche bleiben erhalten.
+
 ### docx-Export
 Library `docx` (dolanmiu/docx) als UMD-Build per CDN, `ImageRun` mit
 `floating`+`wrap:SQUARE` fürs Foto oben rechts (≤ 265px Bounding-Box, deutlich

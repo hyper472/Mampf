@@ -199,7 +199,8 @@ fieldset {
 
 #detail-inhalt h2 { margin-top: 0; color: var(--farbe-akzent); }
 #detail-inhalt .detail-zutaten { padding-left: 1.2rem; }
-#detail-inhalt .detail-zubereitung { white-space: pre-wrap; }
+#detail-inhalt .detail-zubereitung,
+#detail-inhalt .detail-notizen { white-space: pre-wrap; }
 #detail-inhalt .detail-tags span {
   background: var(--farbe-akzent-hell);
   padding: 0.15rem 0.5rem;
@@ -229,3 +230,29 @@ fieldset {
 .import-status-ungueltig { color: #b3261e; }
 .import-status-umbenannt { color: #8a6d1f; }
 .import-status-ueberschreiben { color: #b3261e; font-weight: 600; }
+
+#btn-menue { display: none; }
+
+/* Aufklappmenü nur auf dem iPhone (Hoch- und Querformat). Mac und iPad bleiben
+   unverändert, auch bei schmalem Fenster - daher zusätzlich "pointer: coarse". */
+@media (pointer: coarse) and (max-width: 600px),
+       (pointer: coarse) and (max-height: 500px) {
+  .kopfleiste { padding: 0.75rem 1rem 0.25rem; }
+  .kopfleiste h1 { margin-bottom: 0.5rem; font-size: 1.6rem; }
+  .kopfleiste .werkzeugleiste:first-of-type .feld-mit-loeschen:first-child { flex: 1; }
+  .kopfleiste .feld-mit-loeschen input { width: 100%; min-width: 0; }
+
+  #btn-menue { display: block; white-space: nowrap; }
+  .kopfleiste:not(.menue-offen) .menue-inhalt { display: none; }
+
+  .kopfleiste .werkzeugleiste > .menue-inhalt { flex-basis: 100%; }
+  .kopfleiste .werkzeugleiste.menue-inhalt { flex-direction: column; }
+
+  /* Die Kopfleiste klebt oben - offen muss sie deshalb in sich scrollbar sein. */
+  .kopfleiste.menue-offen {
+    max-height: 100vh;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

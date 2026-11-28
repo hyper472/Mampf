@@ -75,6 +75,20 @@ function wendeFilterAn() {
     tag: el("filter-tag").value,
   });
   renderGrid(aktuelleAuswahl);
+  aktualisiereMenueKnopf();
+}
+
+// Zeigt am Menueknopf, wie viele der eingeklappten Filter aktiv sind - sonst
+// scheinen bei zugeklapptem Menue Rezepte zu fehlen.
+function aktualisiereMenueKnopf() {
+  const aktiv = ["filter-kategorie", "filter-schwierigkeit", "filter-tag"]
+    .filter((id) => el(id).value.trim()).length;
+  el("btn-menue").textContent = aktiv ? `☰ Menü (${aktiv})` : "☰ Menü";
+}
+
+function setzeMenue(offen) {
+  document.querySelector(".kopfleiste").classList.toggle("menue-offen", offen);
+  el("btn-menue").setAttribute("aria-expanded", String(offen));
 }
 
 function renderGrid(rezepte) {
@@ -279,7 +293,7 @@ function zeigeDetail(rezept) {
     ${rezept.Zubereitung ? `<h3>Zubereitung</h3><p class="detail-zubereitung">${escapeHtml(rezept.Zubereitung)}</p>` : ""}
     ${tagsHtml ? `<p class="detail-tags">${tagsHtml}</p>` : ""}
     ${rezept.Quelle ? `<p>Quelle: ${escapeHtml(rezept.Quelle)}</p>` : ""}
-    ${rezept.Notizen ? `<p>Notizen: ${escapeHtml(rezept.Notizen)}</p>` : ""}
+    ${rezept.Notizen ? `<h3>Notizen</h3><p class="detail-notizen">${escapeHtml(rezept.Notizen)}</p>` : ""}
   `;
   detailDialog.showModal();
 }
@@ -378,9 +392,18 @@ el("suchfeld").addEventListener("input", wendeFilterAn);
 el("filter-kategorie").addEventListener("change", wendeFilterAn);
 el("filter-schwierigkeit").addEventListener("change", wendeFilterAn);
 el("filter-tag").addEventListener("input", wendeFilterAn);
-el("btn-aktualisieren").addEventListener("click", ladeRezepte);
+el("btn-menue").addEventListener("click", () => {
+  setzeMenue(el("btn-menue").getAttribute("aria-expanded") !== "true");
+});
+el("btn-aktualisieren").addEventListener("click", () => {
+  setzeMenue(false);
+  ladeRezepte();
+});
 
-el("btn-neues-rezept").addEventListener("click", () => openForm(null));
+el("btn-neues-rezept").addEventListener("click", () => {
+  setzeMenue(false);
+  openForm(null);
+});
 
 el("btn-pdf-import").addEventListener("click", () => el("feld-pdf-import").click());
 el("feld-pdf-import").addEventListener("change", async () => {
@@ -400,6 +423,7 @@ el("feld-pdf-import").addEventListener("change", async () => {
   } finally {
     button.disabled = false;
     button.textContent = urspruenglicherText;
+    setzeMenue(false);
   }
 });
 el("btn-zutat-hinzufuegen").addEventListener("click", () => addZutatZeile());
@@ -457,6 +481,7 @@ el("btn-export").addEventListener("click", async () => {
     alert("Export fehlgeschlagen: " + fehler.message);
   } finally {
     button.disabled = false;
+    setzeMenue(false);
   }
 });
 
@@ -470,10 +495,14 @@ el("btn-backup").addEventListener("click", async () => {
     alert("Backup fehlgeschlagen: " + fehler.message);
   } finally {
     button.disabled = false;
+    setzeMenue(false);
   }
 });
 
-el("btn-mampf-import").addEventListener("click", () => el("feld-mampf-import").click());
+el("btn-mampf-import").addEventListener("click", () => {
+  el("feld-mampf-import").click();
+  setzeMenue(false);
+});
 el("feld-mampf-import").addEventListener("change", async () => {
   const datei = el("feld-mampf-import").files[0];
   el("feld-mampf-import").value = "";

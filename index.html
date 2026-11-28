@@ -28,23 +28,24 @@
       <input type="text" id="suchfeld" placeholder="Suche nach Titel, Zutat oder Tag …">
       <button type="button" class="feld-loeschen" data-target="suchfeld" aria-label="Suche löschen" hidden>✕</button>
     </div>
-    <select id="filter-kategorie">
+    <button type="button" id="btn-menue" aria-expanded="false">☰ Menü</button>
+    <select id="filter-kategorie" class="menue-inhalt">
       <option value="">Alle Kategorien</option>
     </select>
-    <select id="filter-schwierigkeit">
+    <select id="filter-schwierigkeit" class="menue-inhalt">
       <option value="">Alle Schwierigkeiten</option>
       <option value="einfach">einfach</option>
       <option value="mittel">mittel</option>
       <option value="anspruchsvoll">anspruchsvoll</option>
     </select>
-    <div class="feld-mit-loeschen">
+    <div class="feld-mit-loeschen menue-inhalt">
       <input type="text" id="filter-tag" placeholder="Tag filtern …" list="tag-vorschlaege">
       <button type="button" class="feld-loeschen" data-target="filter-tag" aria-label="Tag-Filter löschen" hidden>✕</button>
     </div>
     <datalist id="tag-vorschlaege"></datalist>
-    <button id="btn-aktualisieren" title="Neu laden">⟳ Aktualisieren</button>
+    <button id="btn-aktualisieren" class="menue-inhalt" title="Neu laden">⟳ Aktualisieren</button>
   </div>
-  <div class="werkzeugleiste">
+  <div class="werkzeugleiste menue-inhalt">
     <button id="btn-neues-rezept">+ Neues Rezept</button>
     <button id="btn-pdf-import">⇧ Rezept aus PDF importieren</button>
     <input type="file" id="feld-pdf-import" accept="application/pdf" hidden>
