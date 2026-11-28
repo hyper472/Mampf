@@ -124,11 +124,24 @@ unter der geforderten ¼-A4-Obergrenze). Dokumentstandard: Verdana, 14pt.
 Deutlich robuster als RTF, da natives OOXML-Feature — Cross-Programm-Test
 (Word/TextMaker/FreeOffice) durch HB bestätigt (Stand 2026-07-26).
 
-### PDF-Import (KI-gestützt)
-Button "Rezept aus PDF importieren" → PDF wird als Base64 an
-`importRezeptAusPdf` geschickt → Claude (Tool-Use, erzwungenes Schema) liefert
-strukturierte Felder zurück → Formular wird damit **vorbefüllt, nicht
-automatisch gespeichert** → manuelle Kontrolle vor dem Speichern.
+### PDF-Import (KI-gestützt) – seit v1.4.0 auch Foto-Import
+Ein Button "Rezept importieren" (`accept="application/pdf,image/*"`; am iPhone bietet
+das Auswahlfeld damit auch Fotomediathek und Kamera an) → `import.js` unterscheidet
+PDF und Bild → die Function `importRezeptAusPdf` (Name aus der reinen PDF-Zeit,
+URL bewusst unverändert) bekommt `pdfBase64` **oder** `bildBase64` → Claude
+(Tool-Use, erzwungenes Schema) liefert strukturierte Felder → Formular wird damit
+**vorbefüllt, nicht automatisch gespeichert** → manuelle Kontrolle vor dem Speichern.
+
+- **Ein Foto pro Rezept** (Entscheidung HB, 28.11.2026). Es wird im Browser auf max.
+  2000px lange Kante als JPEG neu kodiert (entfernt EXIF/GPS), nicht gespeichert und
+  nicht als Rezeptfoto übernommen. Limit in der Function: 5 MB.
+- Unsicher Lesbares markiert das Modell mit `[unleserlich]`. Auch ohne Markierung
+  können Zahlen falsch gelesen sein, besonders bei Handschrift.
+- Weil das Tool erzwungen ist, gilt: Ohne lesbaren Rezepttext bleiben die Felder leer;
+  sind Zutaten **und** Zubereitung leer, antwortet die Function mit 422
+  "Kein lesbares Rezept erkannt."
+- Nur diese Function veröffentlichen: `firebase deploy --only functions:importRezeptAusPdf`
+  (vorher `npm ci` in `functions/`). Ein Deploy wirkt sofort live.
 
 Absicherung der Function über ein einfaches Token (`X-Mampf-Token`-Header),
 das im Client-Code steht und daher öffentlich sichtbar ist — bewusste

@@ -11,7 +11,7 @@ import { firebaseConfig } from "./firebase-config.js";
 import { KATEGORIEN, applyFilters, sammleTagVorschlaege } from "./filter.js";
 import { exportRecipesToDocx } from "./export.js";
 import { downloadManualBackup } from "./backup-manual.js";
-import { importRezeptAusPdf } from "./import.js";
+import { importRezept } from "./import.js";
 import { verkleinereFoto } from "./bildwerkzeuge.js";
 import { leseMampfDatei, planeImport } from "./datenimport.js";
 
@@ -405,21 +405,21 @@ el("btn-neues-rezept").addEventListener("click", () => {
   openForm(null);
 });
 
-el("btn-pdf-import").addEventListener("click", () => el("feld-pdf-import").click());
-el("feld-pdf-import").addEventListener("change", async () => {
-  const datei = el("feld-pdf-import").files[0];
-  el("feld-pdf-import").value = "";
+el("btn-rezept-import").addEventListener("click", () => el("feld-rezept-import").click());
+el("feld-rezept-import").addEventListener("change", async () => {
+  const datei = el("feld-rezept-import").files[0];
+  el("feld-rezept-import").value = "";
   if (!datei) return;
-  const button = el("btn-pdf-import");
+  const button = el("btn-rezept-import");
   const urspruenglicherText = button.textContent;
   button.disabled = true;
-  button.textContent = "⏳ Analysiere PDF …";
+  button.textContent = "⏳ Lese Rezept …";
   try {
-    const erkannteDaten = await importRezeptAusPdf(datei);
-    openForm(erkannteDaten, { titelText: "Neues Rezept (aus PDF importiert – bitte prüfen)" });
+    const erkannteDaten = await importRezept(datei);
+    openForm(erkannteDaten, { titelText: "Neues Rezept (importiert – bitte prüfen)" });
   } catch (fehler) {
-    console.error("PDF-Import fehlgeschlagen:", fehler);
-    alert("PDF-Import fehlgeschlagen: " + fehler.message);
+    console.error("Rezept-Import fehlgeschlagen:", fehler);
+    alert("Rezept-Import fehlgeschlagen: " + fehler.message);
   } finally {
     button.disabled = false;
     button.textContent = urspruenglicherText;
