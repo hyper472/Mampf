@@ -5,6 +5,8 @@ import {
   VerticalPositionAlign, VerticalPositionRelativeFrom,
 } from "https://cdn.jsdelivr.net/npm/docx@8/build/index.js";
 
+import { zutatText, UMRECHNUNGS_HINWEIS } from "./portionen.js";
+
 // Bounding-Box fürs Foto: 70x70mm bei 96dpi angenommen (docx erwartet Pixel-Maße),
 // bewusst kleiner als die geforderte 1/4-A4-Obergrenze, damit es wirklich als
 // Ecke-oben-rechts wirkt statt als halbe Seite.
@@ -38,7 +40,10 @@ function bildeMetaZeile(r) {
   const teile = [];
   if (r.Autor) teile.push(`Autor: ${r.Autor}`);
   if (r.Kategorie) teile.push(`Kategorie: ${r.Kategorie}`);
-  if (r.Portionen) teile.push(`Portionen: ${r.Portionen}`);
+  if (r.Portionen) {
+    const vermerk = r.UmgerechnetVon ? ` (umgerechnet von ${r.UmgerechnetVon})` : "";
+    teile.push(`Portionen: ${r.Portionen}${vermerk}`);
+  }
   if (r.Zubereitungszeit) teile.push(`Zubereitungszeit: ${r.Zubereitungszeit} Min.`);
   if (r.Schwierigkeit) teile.push(`Schwierigkeit: ${r.Schwierigkeit}`);
   return teile.join("  ·  ");
@@ -91,8 +96,10 @@ async function bildeRezeptAbsaetze(r, istErstesRezept) {
   if (r.Zutaten && r.Zutaten.length) {
     absaetze.push(new Paragraph({ children: [new TextRun({ text: "Zutaten", bold: true })], spacing: { before: 200 } }));
     for (const z of r.Zutaten) {
-      const text = [z.Menge, z.Einheit, z.Name].filter(Boolean).join(" ");
-      absaetze.push(new Paragraph({ text, bullet: { level: 0 } }));
+      absaetze.push(new Paragraph({ text: zutatText(z), bullet: { level: 0 } }));
+    }
+    if (r.UmgerechnetVon) {
+      absaetze.push(new Paragraph({ children: [new TextRun({ text: UMRECHNUNGS_HINWEIS, italics: true })] }));
     }
   }
 

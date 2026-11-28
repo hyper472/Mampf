@@ -14,6 +14,7 @@ import { downloadManualBackup } from "./backup-manual.js";
 import { importRezept } from "./import.js";
 import { verkleinereFoto } from "./bildwerkzeuge.js";
 import { leseMampfDatei, planeImport } from "./datenimport.js";
+import { basisPortionen, skaliereRezept, zutatText, UMRECHNUNGS_HINWEIS } from "./portionen.js";
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
@@ -23,6 +24,7 @@ let alleRezepte = [];
 let aktuelleAuswahl = [];
 let bearbeitetesFotoUrl = "";
 let aktuellesDetailRezept = null;
+let angezeigtePortionen = null; // nur Anzeige in der Detailansicht, wird nie gespeichert
 let aktuellerImportPlan = null;
 
 function escapeHtml(text) {
@@ -274,9 +276,10 @@ async function loescheRezept(rezept) {
 
 function zeigeDetail(rezept) {
   aktuellesDetailRezept = rezept;
-  const zutatenHtml = (rezept.Zutaten || [])
-    .map((z) => `<li>${escapeHtml([z.Menge, z.Einheit, z.Name].filter(Boolean).join(" "))}</li>`)
-    .join("");
+  const basis = basisPortionen(rezept);
+  angezeigtePortionen = basis;
+  const hatZutaten = (rezept.Zutaten || []).length > 0;
+  const mitSteller = hatZutaten && basis !== null;
   const tagsHtml = (rezept.Tags || []).map((t) => `<span>${escapeHtml(t)}</span>`).join("");
 
   el("detail-inhalt").innerHTML = `
@@ -286,16 +289,57 @@ function zeigeDetail(rezept) {
       ${rezept.Autor ? `<span>Autor: ${escapeHtml(rezept.Autor)}</span>` : ""}
       ${rezept.Kategorie ? `<span>${escapeHtml(rezept.Kategorie)}</span>` : ""}
       ${rezept.Schwierigkeit ? `<span>${escapeHtml(rezept.Schwierigkeit)}</span>` : ""}
-      ${rezept.Portionen ? `<span>${escapeHtml(rezept.Portionen)} Portionen</span>` : ""}
+      ${rezept.Portionen && !mitSteller ? `<span>${escapeHtml(rezept.Portionen)} Portionen</span>` : ""}
       ${rezept.Zubereitungszeit ? `<span>${escapeHtml(rezept.Zubereitungszeit)} Min.</span>` : ""}
     </p>
-    ${zutatenHtml ? `<h3>Zutaten</h3><ul class="detail-zutaten">${zutatenHtml}</ul>` : ""}
+    ${hatZutaten ? `
+      <h3>Zutaten</h3>
+      ${mitSteller ? `
+        <div class="portionen-steller">
+          <button type="button" id="btn-portionen-weniger" class="portion-knopf" aria-label="Eine Portion weniger">−</button>
+          <span id="portionen-anzeige" aria-live="polite"></span>
+          <button type="button" id="btn-portionen-mehr" class="portion-knopf" aria-label="Eine Portion mehr">+</button>
+          <button type="button" id="btn-portionen-original">Original: ${escapeHtml(basis)}</button>
+        </div>` : `<p class="portionen-hinweis">Zum Umrechnen die Portionen über „Bearbeiten“ ergänzen.</p>`}
+      <ul class="detail-zutaten" id="detail-zutaten"></ul>
+      <p class="portionen-hinweis" id="umrechnungs-hinweis" hidden>${UMRECHNUNGS_HINWEIS}</p>
+    ` : ""}
     ${rezept.Zubereitung ? `<h3>Zubereitung</h3><p class="detail-zubereitung">${escapeHtml(rezept.Zubereitung)}</p>` : ""}
     ${tagsHtml ? `<p class="detail-tags">${tagsHtml}</p>` : ""}
     ${rezept.Quelle ? `<p>Quelle: ${escapeHtml(rezept.Quelle)}</p>` : ""}
     ${rezept.Notizen ? `<h3>Notizen</h3><p class="detail-notizen">${escapeHtml(rezept.Notizen)}</p>` : ""}
   `;
+  if (hatZutaten) zeichneZutaten();
+  if (mitSteller) {
+    el("btn-portionen-weniger").addEventListener("click", () => stellePortionen(angezeigtePortionen - 1));
+    el("btn-portionen-mehr").addEventListener("click", () => stellePortionen(angezeigtePortionen + 1));
+    el("btn-portionen-original").addEventListener("click", () => stellePortionen(basis));
+  }
   detailDialog.showModal();
+}
+
+function stellePortionen(portionen) {
+  if (portionen < 1) return;
+  angezeigtePortionen = portionen;
+  zeichneZutaten();
+}
+
+// Zeichnet nur die Zutaten neu, damit Foto und Scrollposition stehen bleiben.
+function zeichneZutaten() {
+  const rezept = aktuellesDetailRezept;
+  const anzeige = skaliereRezept(rezept, angezeigtePortionen);
+  const umgerechnet = anzeige !== rezept;
+
+  el("detail-zutaten").innerHTML = (anzeige.Zutaten || [])
+    .map((z) => `<li>${escapeHtml(zutatText(z))}</li>`)
+    .join("");
+  el("umrechnungs-hinweis").hidden = !umgerechnet;
+
+  if (el("portionen-anzeige")) {
+    el("portionen-anzeige").textContent = `${angezeigtePortionen} ${angezeigtePortionen === 1 ? "Portion" : "Portionen"}`;
+    el("btn-portionen-weniger").disabled = angezeigtePortionen - 1 < 1;
+    el("btn-portionen-original").hidden = !umgerechnet;
+  }
 }
 
 const IMPORT_STATUS_TEXT = {
@@ -462,7 +506,7 @@ el("btn-detail-export").addEventListener("click", async () => {
   const button = el("btn-detail-export");
   button.disabled = true;
   try {
-    await exportRecipesToDocx([aktuellesDetailRezept]);
+    await exportRecipesToDocx([skaliereRezept(aktuellesDetailRezept, angezeigtePortionen)]);
   } catch (fehler) {
     console.error("Export fehlgeschlagen:", fehler);
     alert("Export fehlgeschlagen: " + fehler.message);

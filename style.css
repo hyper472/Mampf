@@ -265,3 +265,16 @@ fieldset {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.portionen-steller {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* "manipulation" verhindert, dass schnelles Tippen am iPhone die Seite zoomt. */
+.portionen-steller button { touch-action: manipulation; }
+.portionen-steller .portion-knopf { min-width: 2.75rem; min-height: 2.75rem; font-size: 1.25rem; }
+.portionen-steller button:disabled { opacity: 0.4; cursor: default; }
+#portionen-anzeige { min-width: 6.5rem; text-align: center; font-weight: 600; }
+.portionen-hinweis { font-size: 0.85rem; color: #6b6258; }

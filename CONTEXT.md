@@ -77,6 +77,7 @@ Template-String-Einsatz.
 |---|---|
 | `index.html` | HTML-Grundgerüst, Formular, Kachelansicht |
 | `style.css` | Layout |
+| `portionen.js` | Zutatenmengen auf andere Portionenzahl umrechnen (reine Logik) |
 | `firebase-config.js` | Firebase-Projektkonfiguration |
 | `app.js` | Firebase-Init, CRUD, Foto-Upload, Import/Restore-Ausführung (Firestore-Schreibzugriff) |
 | `filter.js` | Such-/Filterlogik |
@@ -116,6 +117,20 @@ Template-String-Einsatz.
 - **Notizen** sind am Bildschirm und im Word-Export ein eigener Abschnitt mit
   Überschrift (wie Zutaten/Zubereitung), Zeilenumbrüche bleiben erhalten.
 - **Detailansicht** bei Breite bis 600px: die vier Knöpfe stehen im 2×2-Raster.
+
+### Portionen umrechnen (v1.4.0)
+`portionen.js` (reine Logik) für Detailansicht und Word-Einzelexport. **Nur Anzeige,
+nie gespeichert** (Entscheidung HB): `skaliereRezept` liefert eine Kopie;
+"Bearbeiten", Backup, Mehrfachexport und gespeicherte Daten bleiben beim Original.
+- Steller nur, wenn Portionen **und** Zutaten vorhanden sind; ganze Schritte ab 1,
+  "Original: n" setzt zurück, erneutes Öffnen beginnt immer beim Original.
+- Der Word-Einzelexport folgt der Anzeige, mit "(umgerechnet von n)" und Hinweis.
+- Umgerechnet werden Zahl, Komma, Tausenderpunkt, Bruch, Bereich und Vorsätze
+  (ca., je, ...). Ab 10 ganze Zahlen, darunter Brüche (max. 3 % Abweichung), sonst
+  Kommazahl; nie 0.
+- Nicht verstandene Mengen mit Zahl oder Zahlwort bleiben stehen und werden mit
+  "(nicht umgerechnet)" markiert, auch "eine Handvoll" im Einheitenfeld bei leerer
+  Menge. Zahlen in Zutatennamen/Zubereitung bleiben (Hinweistext), Einheiten ebenso.
 
 ### docx-Export
 Library `docx` (dolanmiu/docx) als UMD-Build per CDN, `ImageRun` mit
