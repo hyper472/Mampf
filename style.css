@@ -284,3 +284,37 @@ fieldset {
 .portionen-steller button:disabled { opacity: 0.4; cursor: default; }
 #portionen-anzeige { min-width: 6.5rem; text-align: center; font-weight: 600; }
 .portionen-hinweis { font-size: 0.85rem; color: #6b6258; }
+
+/* Bearbeiten-Formular auf schmalen Bildschirmen: je Zutat zwei Zeilen
+   (Menge und Einheit, darunter der Name), nichts ragt rechts hinaus. */
+@media (max-width: 600px) {
+  fieldset { min-width: 0; }
+  .formular-zeile { align-items: flex-end; }
+  .formular-zeile label { min-width: 0; }
+  .formular-zeile input, .formular-zeile select { width: 100%; min-width: 0; }
+
+  .zutat-zeile {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "griff menge einheit weg"
+      "griff name  name    name";
+    gap: 0.4rem;
+    padding-bottom: 0.75rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--farbe-rahmen);
+  }
+  .zutat-zeile .zutat-griff { grid-area: griff; align-self: stretch; display: flex; align-items: center; padding: 0 0.4rem 0 0; }
+  .zutat-zeile .zutat-menge { grid-area: menge; }
+  .zutat-zeile .zutat-einheit { grid-area: einheit; }
+  .zutat-zeile .zutat-name { grid-area: name; }
+  .zutat-zeile .zutat-entfernen { grid-area: weg; min-width: 2.5rem; }
+  .zutat-zeile .zutat-menge,
+  .zutat-zeile .zutat-einheit,
+  .zutat-zeile .zutat-name { width: 100%; min-width: 0; }
+}
+
+/* iOS zoomt beim Antippen in Felder mit weniger als 16px Schrift. */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px; }
+}
