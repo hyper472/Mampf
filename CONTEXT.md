@@ -155,6 +155,9 @@ Library `docx` (dolanmiu/docx, v8) per CDN. Dokumentstandard: Verdana 14pt, A4,
   für alle; entfällt, wenn kein Rezept der Auswahl ein Foto hat.
 - Die **macOS-Vorschau (Quick Look) ignoriert Tabellenbreiten**: Bei kurzem Titel und
   wenigen Angaben rückt das Foto dort nach links. Maßstab ist TextMaker/Word.
+- **Seit v1.5.1:** Zubereitung und Notizen werden zeilengenau übernommen, Leerzeilen
+  inklusive (`bildeFreitextAbsaetze`); gekappt wird nur am Anfang und Ende. Vorher
+  warf der Export alle Leerzeilen weg. Ohne Tags bekommt „Quelle:“ Abstand davor.
 
 ### PDF-Import (KI-gestützt) – seit v1.4.0 auch Foto-Import
 Ein Button "Rezept importieren" (`accept="application/pdf,image/*"`; am iPhone bietet

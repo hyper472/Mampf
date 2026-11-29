@@ -99,6 +99,17 @@ function bildeKopfMitFoto(r, { data, width, height }) {
   });
 }
 
+// Freitext (Zubereitung, Notizen) zeilengenau übernehmen: Leerzeilen bleiben wie
+// in der App erhalten, gekappt wird nur ganz am Anfang und ganz am Ende.
+function bildeFreitextAbsaetze(text) {
+  return text
+    .replace(/\r\n?/g, "\n")
+    .replace(/^\s*\n/, "")
+    .trimEnd()
+    .split("\n")
+    .map((zeile) => new Paragraph({ text: zeile.trimEnd() }));
+}
+
 async function bildeRezeptAbsaetze(r, mitBild) {
   let bild = null;
 
@@ -127,22 +138,20 @@ async function bildeRezeptAbsaetze(r, mitBild) {
 
   if (r.Zubereitung) {
     absaetze.push(new Paragraph({ children: [new TextRun({ text: "Zubereitung", bold: true })], spacing: { before: 200 } }));
-    for (const zeile of r.Zubereitung.split("\n")) {
-      if (zeile.trim()) absaetze.push(new Paragraph({ text: zeile }));
-    }
+    absaetze.push(...bildeFreitextAbsaetze(r.Zubereitung));
   }
 
   if (r.Tags && r.Tags.length) {
     absaetze.push(new Paragraph({ text: `Tags: ${r.Tags.join(", ")}`, spacing: { before: 200 } }));
   }
   if (r.Quelle) {
-    absaetze.push(new Paragraph({ text: `Quelle: ${r.Quelle}` }));
+    // Ohne Tags braucht die Quelle selbst den Abstand zur Zubereitung.
+    const spacing = r.Tags && r.Tags.length ? undefined : { before: 200 };
+    absaetze.push(new Paragraph({ text: `Quelle: ${r.Quelle}`, spacing }));
   }
   if (r.Notizen) {
     absaetze.push(new Paragraph({ children: [new TextRun({ text: "Notizen", bold: true })], spacing: { before: 200 } }));
-    for (const zeile of r.Notizen.split("\n")) {
-      if (zeile.trim()) absaetze.push(new Paragraph({ text: zeile }));
-    }
+    absaetze.push(...bildeFreitextAbsaetze(r.Notizen));
   }
 
   return absaetze;
