@@ -256,11 +256,30 @@ async function speichereRezept() {
 
   if (id) {
     await updateDoc(doc(db, "rezepte", id), daten);
-  } else {
-    await addDoc(collection(db, "rezepte"), { ...daten, ErstelltAm: serverTimestamp() });
+    return id;
   }
+  const neu = await addDoc(collection(db, "rezepte"), { ...daten, ErstelltAm: serverTimestamp() });
+  return neu.id;
+}
 
-  await ladeRezepte();
+// Fragt vor dem Word-Export nach dem Bild. Liefert true (mit), false (ohne) oder
+// null (abgebrochen). Ohne ein einziges Foto in der Auswahl entfällt die Frage.
+function frageBildWahl(rezepte) {
+  if (!rezepte.some((r) => r.Foto)) return Promise.resolve(true);
+  const dialog = el("export-bild-dialog");
+  dialog.returnValue = ""; // sonst gilt nach Esc die Antwort vom letzten Mal
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener("close", () => {
+      resolve(dialog.returnValue ? dialog.returnValue === "mit" : null);
+    }, { once: true });
+  });
+}
+
+async function exportiereAlsWord(rezepte) {
+  const mitBild = await frageBildWahl(rezepte);
+  if (mitBild === null) return;
+  await exportRecipesToDocx(rezepte, { mitBild });
 }
 
 async function loescheRezept(rezept) {
@@ -274,7 +293,18 @@ async function loescheRezept(rezept) {
   await ladeRezepte();
 }
 
-function zeigeDetail(rezept) {
+let meldungsUhr = null;
+
+function zeigeDetailMeldung(text) {
+  const meldung = el("detail-meldung");
+  clearTimeout(meldungsUhr);
+  meldung.textContent = text;
+  meldung.hidden = !text;
+  if (text) meldungsUhr = setTimeout(() => { meldung.hidden = true; }, 3000);
+}
+
+function zeigeDetail(rezept, { meldung = "" } = {}) {
+  zeigeDetailMeldung(meldung);
   aktuellesDetailRezept = rezept;
   const basis = basisPortionen(rezept);
   angezeigtePortionen = basis;
@@ -316,6 +346,7 @@ function zeigeDetail(rezept) {
     el("btn-portionen-original").addEventListener("click", () => stellePortionen(basis));
   }
   detailDialog.showModal();
+  detailDialog.scrollTop = 0; // immer oben beginnen, beim Foto und Titel
 }
 
 function stellePortionen(portionen) {
@@ -471,7 +502,19 @@ el("feld-rezept-import").addEventListener("change", async () => {
   }
 });
 el("btn-zutat-hinzufuegen").addEventListener("click", () => addZutatZeile());
-el("btn-form-abbrechen").addEventListener("click", () => formDialog.close());
+// Beim Bearbeiten führt Abbrechen zurück zum Rezept, bei einem neuen in die Übersicht.
+function brecheFormularAb() {
+  if (el("btn-form-speichern").disabled) return; // Speichern läuft gerade
+  const id = el("rezept-id").value;
+  formDialog.close();
+  if (id && aktuellesDetailRezept?.id === id) zeigeDetail(aktuellesDetailRezept);
+}
+
+el("btn-form-abbrechen").addEventListener("click", brecheFormularAb);
+formDialog.addEventListener("cancel", (event) => { // Esc-Taste
+  event.preventDefault();
+  brecheFormularAb();
+});
 
 el("feld-foto").addEventListener("change", () => {
   const datei = el("feld-foto").files[0];
@@ -485,11 +528,29 @@ form.addEventListener("submit", async (event) => {
   const speichernButton = el("btn-form-speichern");
   speichernButton.disabled = true;
   try {
-    await speichereRezept();
+    let id;
+    try {
+      id = await speichereRezept();
+    } catch (fehler) {
+      console.error("Rezept konnte nicht gespeichert werden:", fehler);
+      alert("Speichern fehlgeschlagen: " + fehler.message);
+      return;
+    }
+
+    // Ab hier ist gespeichert: das Formular schließt in jedem Fall, damit ein
+    // zweites "Speichern" das Rezept nicht doppelt anlegt.
+    try {
+      await ladeRezepte();
+    } catch (fehler) {
+      console.error("Neu laden nach dem Speichern fehlgeschlagen:", fehler);
+      formDialog.close();
+      alert("Das Rezept ist gespeichert, die Liste ließ sich aber nicht neu laden. Bitte die Seite neu laden.");
+      return;
+    }
+
     formDialog.close();
-  } catch (fehler) {
-    console.error("Rezept konnte nicht gespeichert werden:", fehler);
-    alert("Speichern fehlgeschlagen: " + fehler.message);
+    const gespeichert = alleRezepte.find((r) => r.id === id);
+    if (gespeichert) zeigeDetail(gespeichert, { meldung: "✓ Gespeichert" });
   } finally {
     speichernButton.disabled = false;
   }
@@ -506,7 +567,7 @@ el("btn-detail-export").addEventListener("click", async () => {
   const button = el("btn-detail-export");
   button.disabled = true;
   try {
-    await exportRecipesToDocx([skaliereRezept(aktuellesDetailRezept, angezeigtePortionen)]);
+    await exportiereAlsWord([skaliereRezept(aktuellesDetailRezept, angezeigtePortionen)]);
   } catch (fehler) {
     console.error("Export fehlgeschlagen:", fehler);
     alert("Export fehlgeschlagen: " + fehler.message);
@@ -519,7 +580,7 @@ el("btn-export").addEventListener("click", async () => {
   const button = el("btn-export");
   button.disabled = true;
   try {
-    await exportRecipesToDocx(aktuelleAuswahl);
+    await exportiereAlsWord(aktuelleAuswahl);
   } catch (fehler) {
     console.error("Export fehlgeschlagen:", fehler);
     alert("Export fehlgeschlagen: " + fehler.message);

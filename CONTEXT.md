@@ -81,7 +81,7 @@ Template-String-Einsatz.
 | `firebase-config.js` | Firebase-Projektkonfiguration |
 | `app.js` | Firebase-Init, CRUD, Foto-Upload, Import/Restore-Ausführung (Firestore-Schreibzugriff) |
 | `filter.js` | Such-/Filterlogik |
-| `export.js` | docx-Export (Foto oben rechts via floating/wrap, Verdana 14pt) |
+| `export.js` | docx-Export (Kopf mit Foto als unsichtbare Tabelle, Verdana 14pt) |
 | `backup-manual.js` | Manueller Backup-Button, erzeugt `.mampf`-Dateien |
 | `import.js` | KI-gestützter PDF-Import (ruft Cloud Function auf) |
 | `datenimport.js` | `.mampf`-Restore/Massenimport: Parsen, Validieren, Dubletten-/Konflikt-Planung (kein Firebase-Zugriff, reine Logik) |
@@ -139,12 +139,22 @@ nie gespeichert** (Entscheidung HB): `skaliereRezept` liefert eine Kopie;
   "(nicht umgerechnet)" markiert, auch "eine Handvoll" im Einheitenfeld bei leerer
   Menge. Zahlen in Zutatennamen/Zubereitung bleiben (Hinweistext), Einheiten ebenso.
 
-### docx-Export
-Library `docx` (dolanmiu/docx) als UMD-Build per CDN, `ImageRun` mit
-`floating`+`wrap:SQUARE` fürs Foto oben rechts (≤ 265px Bounding-Box, deutlich
-unter der geforderten ¼-A4-Obergrenze). Dokumentstandard: Verdana, 14pt.
-Deutlich robuster als RTF, da natives OOXML-Feature — Cross-Programm-Test
-(Word/TextMaker/FreeOffice) durch HB bestätigt (Stand 2026-07-26).
+### docx-Export (Layout seit v1.5.0 nach HBs Vorlage aus TextMaker)
+Library `docx` (dolanmiu/docx, v8) per CDN. Dokumentstandard: Verdana 14pt, A4,
+20mm Rand.
+- Kopf: Titel zentriert und fett (Heading 1), Leerzeile in Titelgröße, **jede Angabe
+  in eigener Zeile** (kursiv, fehlende entfallen), Leerzeile, dann Zutaten.
+- Mit Foto steckt der Kopf in einer **rahmenlosen Tabelle** (links Titel/Angaben,
+  rechts oben das Foto, ≤ 265px). Grund (Entscheidung HB, 29.11.2026): Zutaten
+  beginnen immer unterhalb des Fotos. Das frühere schwebende Bild leistete das bei
+  wenigen Angaben nicht. Nachteil: Foto in TextMaker nicht mehr frei verschiebbar.
+- Ohne Foto/ohne Bild: keine Tabelle, Titel über die ganze Seitenbreite zentriert.
+- **Jedes Rezept ist ein eigener Abschnitt** (= neue Seite). `pageBreakBefore` wirkt
+  in Word innerhalb von Tabellen nicht.
+- **Mit/ohne Bild:** Abfrage in `app.js` (`frageBildWahl`), beim Mehrfachexport einmal
+  für alle; entfällt, wenn kein Rezept der Auswahl ein Foto hat.
+- Die **macOS-Vorschau (Quick Look) ignoriert Tabellenbreiten**: Bei kurzem Titel und
+  wenigen Angaben rückt das Foto dort nach links. Maßstab ist TextMaker/Word.
 
 ### PDF-Import (KI-gestützt) – seit v1.4.0 auch Foto-Import
 Ein Button "Rezept importieren" (`accept="application/pdf,image/*"`; am iPhone bietet
@@ -181,9 +191,18 @@ Familien-Traffic irrelevant) — bei Bedarf nachrüstbar.
 
 **Einzelrezept-Export:** Neben dem Toolbar-Export (gefilterte Auswahl) gibt es im
 Detail-Dialog einen eigenen Button "Als Word exportieren", der nur das gerade
-angezeigte Rezept exportiert (`exportRecipesToDocx([aktuellesDetailRezept])`). Der
+angezeigte Rezept exportiert (mit den angezeigten Portionen). Der
 Dateiname übernimmt bei Einzelexport den Rezepttitel (dateisystem-ungültige Zeichen
 entfernt), beim Mehrfachexport bleibt es beim generischen "Mampf-Rezepte-<Datum>".
+
+**Nach dem Speichern** (seit v1.5.0) öffnet sich die Rezeptansicht mit "✓ Gespeichert"
+(zum direkten Export). Abbrechen/Esc beim Bearbeiten führt zurück zum Rezept. Schlägt
+nur das Neuladen nach dem Speichern fehl, schließt das Formular trotzdem, damit nichts
+doppelt angelegt wird.
+
+**Testen ohne Live-Daten:** Kopie mit `<script type="importmap">`, das die drei
+Firebase-URLs auf eine Attrappe im Arbeitsspeicher umlenkt; der App-Code bleibt
+unverändert. **Vor jeder Umsetzung gehört ein Datenbank-Backup in den Plan.**
 
 **Zutaten umsortieren:** Ziehgriff (`.zutat-griff`) pro Zutatenzeile, Umsortieren per
 Pointer Events (nicht natives HTML5-Drag-and-Drop, das funktioniert auf iOS/Mobile-

@@ -22,7 +22,7 @@
 <body>
 
 <header class="kopfleiste">
-  <h1>Mampf! <span class="version">(v1.4.0)</span> 🍲</h1>
+  <h1>Mampf! <span class="version">(v1.5.0)</span> 🍲</h1>
   <div class="werkzeugleiste">
     <div class="feld-mit-loeschen">
       <input type="text" id="suchfeld" placeholder="Suche nach Titel, Zutat oder Tag …">
@@ -108,6 +108,7 @@
 </dialog>
 
 <dialog id="rezept-detail-dialog">
+  <p id="detail-meldung" class="detail-meldung" role="status" hidden></p>
   <div id="detail-inhalt"></div>
   <div class="formular-aktionen">
     <button type="button" id="btn-detail-loeschen">Löschen</button>
@@ -115,6 +116,18 @@
     <button type="button" id="btn-detail-export">⇩ Als Word exportieren</button>
     <button type="button" id="btn-detail-schliessen">Schließen</button>
   </div>
+</dialog>
+
+<dialog id="export-bild-dialog">
+  <form method="dialog">
+    <h2>Als Word exportieren</h2>
+    <p>Mit oder ohne Bild?</p>
+    <div class="formular-aktionen">
+      <button value="">Abbrechen</button>
+      <button value="ohne">Ohne Bild</button>
+      <button value="mit" id="btn-export-mit-bild" autofocus>Mit Bild</button>
+    </div>
+  </form>
 </dialog>
 
 <dialog id="import-vorschau-dialog">

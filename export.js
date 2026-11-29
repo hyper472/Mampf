@@ -1,8 +1,6 @@
 import {
-  Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun,
-  TextWrappingType, TextWrappingSide,
-  HorizontalPositionAlign, HorizontalPositionRelativeFrom,
-  VerticalPositionAlign, VerticalPositionRelativeFrom,
+  Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun, AlignmentType,
+  Table, TableRow, TableCell, TableLayoutType, WidthType, BorderStyle,
 } from "https://cdn.jsdelivr.net/npm/docx@8/build/index.js";
 
 import { zutatText, UMRECHNUNGS_HINWEIS } from "./portionen.js";
@@ -11,7 +9,14 @@ import { zutatText, UMRECHNUNGS_HINWEIS } from "./portionen.js";
 // bewusst kleiner als die geforderte 1/4-A4-Obergrenze, damit es wirklich als
 // Ecke-oben-rechts wirkt statt als halbe Seite.
 const FOTO_MAX_PX = 265;
-const EMU_ABSTAND = 91440; // 0.1 Zoll Abstand zwischen Bild und Text
+// Maße in Twips (1/1440 Zoll): A4-Breite minus je 20mm Rand = 170mm.
+const SATZBREITE = 9638;
+const TWIPS_JE_PIXEL = 15;
+const FOTO_ABSTAND = 144; // 0,1 Zoll Abstand zwischen Titelspalte und Foto
+
+const KEIN_RAHMEN = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+const RAHMENLOS = { top: KEIN_RAHMEN, bottom: KEIN_RAHMEN, left: KEIN_RAHMEN, right: KEIN_RAHMEN };
+const OHNE_INNENRAND = { marginUnitType: WidthType.DXA, top: 0, bottom: 0, left: 0, right: 0 };
 
 async function ladeBildDaten(url) {
   const antwort = await fetch(url);
@@ -36,62 +41,79 @@ async function ladeBildDaten(url) {
   }
 }
 
-function bildeMetaZeile(r) {
-  const teile = [];
-  if (r.Autor) teile.push(`Autor: ${r.Autor}`);
-  if (r.Kategorie) teile.push(`Kategorie: ${r.Kategorie}`);
+function bildeMetaZeilen(r) {
+  const zeilen = [];
+  if (r.Autor) zeilen.push(`Autor: ${r.Autor}`);
+  if (r.Kategorie) zeilen.push(`Kategorie: ${r.Kategorie}`);
   if (r.Portionen) {
     const vermerk = r.UmgerechnetVon ? ` (umgerechnet von ${r.UmgerechnetVon})` : "";
-    teile.push(`Portionen: ${r.Portionen}${vermerk}`);
+    zeilen.push(`Portionen: ${r.Portionen}${vermerk}`);
   }
-  if (r.Zubereitungszeit) teile.push(`Zubereitungszeit: ${r.Zubereitungszeit} Min.`);
-  if (r.Schwierigkeit) teile.push(`Schwierigkeit: ${r.Schwierigkeit}`);
-  return teile.join("  ·  ");
+  if (r.Zubereitungszeit) zeilen.push(`Zubereitungszeit: ${r.Zubereitungszeit} Min.`);
+  if (r.Schwierigkeit) zeilen.push(`Schwierigkeit: ${r.Schwierigkeit}`);
+  return zeilen;
 }
 
-async function bildeRezeptAbsaetze(r, istErstesRezept) {
-  const absaetze = [];
-  let bildRun = null;
+function bildeKopfText(r) {
+  return [
+    new Paragraph({
+      heading: HeadingLevel.HEADING_1,
+      alignment: AlignmentType.CENTER,
+      children: [new TextRun({ text: r.Titel || "Ohne Titel", bold: true })],
+    }),
+    new Paragraph({ heading: HeadingLevel.HEADING_1 }),
+    ...bildeMetaZeilen(r).map((zeile) =>
+      new Paragraph({ children: [new TextRun({ text: zeile, italics: true })] })),
+  ];
+}
 
-  if (r.Foto) {
+function bildeZelle(breite, absaetze) {
+  return new TableCell({
+    width: { size: breite, type: WidthType.DXA },
+    margins: OHNE_INNENRAND,
+    borders: RAHMENLOS,
+    children: absaetze,
+  });
+}
+
+// Unsichtbare Tabelle: links Titel und Angaben, rechts oben das Foto. So beginnt
+// alles Folgende immer unterhalb des Fotos, egal wie viele Angaben es gibt.
+function bildeKopfMitFoto(r, { data, width, height }) {
+  const rechts = width * TWIPS_JE_PIXEL + FOTO_ABSTAND;
+  const links = SATZBREITE - rechts;
+  return new Table({
+    columnWidths: [links, rechts],
+    width: { size: SATZBREITE, type: WidthType.DXA },
+    layout: TableLayoutType.FIXED,
+    margins: OHNE_INNENRAND,
+    borders: { ...RAHMENLOS, insideHorizontal: KEIN_RAHMEN, insideVertical: KEIN_RAHMEN },
+    rows: [new TableRow({
+      children: [
+        bildeZelle(links, bildeKopfText(r)),
+        bildeZelle(rechts, [new Paragraph({
+          alignment: AlignmentType.RIGHT,
+          children: [new ImageRun({ data, transformation: { width, height } })],
+        })]),
+      ],
+    })],
+  });
+}
+
+async function bildeRezeptAbsaetze(r, mitBild) {
+  let bild = null;
+
+  if (mitBild && r.Foto) {
     try {
-      const { data, width, height } = await ladeBildDaten(r.Foto);
-      bildRun = new ImageRun({
-        data,
-        transformation: { width, height },
-        floating: {
-          horizontalPosition: {
-            relative: HorizontalPositionRelativeFrom.COLUMN,
-            align: HorizontalPositionAlign.RIGHT,
-          },
-          verticalPosition: {
-            relative: VerticalPositionRelativeFrom.PARAGRAPH,
-            align: VerticalPositionAlign.TOP,
-          },
-          wrap: { type: TextWrappingType.SQUARE, side: TextWrappingSide.LEFT },
-          margins: {
-            left: EMU_ABSTAND, right: 0, top: 0, bottom: EMU_ABSTAND,
-          },
-        },
-      });
+      bild = await ladeBildDaten(r.Foto);
     } catch (fehler) {
       console.error(`Foto für "${r.Titel}" konnte nicht geladen werden:`, fehler);
     }
   }
 
-  absaetze.push(new Paragraph({
-    heading: HeadingLevel.HEADING_1,
-    pageBreakBefore: !istErstesRezept,
-    children: [
-      ...(bildRun ? [bildRun] : []),
-      new TextRun(r.Titel || "Ohne Titel"),
-    ],
-  }));
+  const absaetze = bild ? [bildeKopfMitFoto(r, bild)] : bildeKopfText(r);
 
-  const metaZeile = bildeMetaZeile(r);
-  if (metaZeile) {
-    absaetze.push(new Paragraph({ children: [new TextRun({ text: metaZeile, italics: true })] }));
-  }
+  // Leerzeile zwischen Kopf und Rezept.
+  absaetze.push(new Paragraph({ spacing: { before: 200 } }));
 
   if (r.Zutaten && r.Zutaten.length) {
     absaetze.push(new Paragraph({ children: [new TextRun({ text: "Zutaten", bold: true })], spacing: { before: 200 } }));
@@ -131,16 +153,25 @@ function dateinameAusTitel(titel) {
   return bereinigt || "Rezept";
 }
 
-export async function exportRecipesToDocx(rezepte) {
+export async function exportRecipesToDocx(rezepte, { mitBild = true } = {}) {
   if (!rezepte.length) {
     alert("Keine Rezepte in der aktuellen Auswahl zum Exportieren.");
     return;
   }
 
-  const alleAbsaetze = [];
-  for (let i = 0; i < rezepte.length; i++) {
-    const absaetze = await bildeRezeptAbsaetze(rezepte[i], i === 0);
-    alleAbsaetze.push(...absaetze);
+  // Jedes Rezept ist ein eigener Abschnitt und beginnt damit auf einer neuen Seite.
+  // (Ein Seitenumbruch am Titel wirkt in Word nicht, wenn er in einer Tabelle steht.)
+  const abschnitte = [];
+  for (const rezept of rezepte) {
+    abschnitte.push({
+      properties: {
+        page: {
+          size: { width: "210mm", height: "297mm" },
+          margin: { top: "20mm", right: "20mm", bottom: "20mm", left: "20mm" },
+        },
+      },
+      children: await bildeRezeptAbsaetze(rezept, mitBild),
+    });
   }
 
   const doc = new Document({
@@ -149,15 +180,7 @@ export async function exportRecipesToDocx(rezepte) {
         document: { run: { font: "Verdana", size: 28 } }, // 28 Halbpunkte = 14pt
       },
     },
-    sections: [{
-      properties: {
-        page: {
-          size: { width: "210mm", height: "297mm" },
-          margin: { top: "20mm", right: "20mm", bottom: "20mm", left: "20mm" },
-        },
-      },
-      children: alleAbsaetze,
-    }],
+    sections: abschnitte,
   });
 
   const blob = await Packer.toBlob(doc);

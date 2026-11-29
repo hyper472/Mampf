@@ -82,7 +82,7 @@ button {
 
 button:hover { filter: brightness(0.95); }
 
-#btn-neues-rezept, #btn-form-speichern {
+#btn-neues-rezept, #btn-form-speichern, #btn-export-mit-bild {
   background: var(--farbe-akzent);
   color: white;
   border-color: var(--farbe-akzent);
@@ -214,6 +214,22 @@ fieldset {
   margin-right: 0.3rem;
   font-size: 0.85rem;
 }
+
+/* "✓ Gespeichert" bleibt oben im Fenster sichtbar, auch wenn gescrollt ist. */
+.detail-meldung {
+  position: sticky;
+  top: 0;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: #2f6b3a;
+  color: white;
+  font-weight: 600;
+  text-align: center;
+}
+
+#export-bild-dialog h2 { margin-top: 0; }
+#export-bild-dialog .formular-aktionen { flex-wrap: wrap; }
 
 #lade-hinweis { color: #6b6258; padding: 2rem; text-align: center; grid-column: 1 / -1; }
 
