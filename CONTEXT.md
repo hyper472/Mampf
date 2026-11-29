@@ -8,6 +8,14 @@ auch kein offenes Internet-Angebot.
 
 ---
 
+## Zementstand
+**v1.5.1, zementiert am 29.11.2026** (Leer-Commit „Zement: v1.5.1 …“). Enthält auch
+die nicht einzeln zementierte v1.4.0 (Foto-Import, Portionen umrechnen) und die
+v1.5.0 (neues Word-Layout, Export mit/ohne Bild, Rezeptansicht nach dem Speichern).
+Davor zementiert: v1.3.0 (358c239).
+
+---
+
 ## Technischer Aufbau
 Vanilla HTML/CSS/JS, kein Build-Schritt, kein Node/npm im Frontend. Firebase-
 Modular-SDK v12 wird direkt per CDN-Import eingebunden.
