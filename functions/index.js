@@ -23,6 +23,9 @@ async function fuehreBackupAus() {
   const snapshot = await db.collection("rezepte").get();
   const rezepte = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
 
+  // Rezeptdaten zuerst sichern: Bricht der Lauf bei den Fotos ab, sind die Texte schon da.
+  await bucket.file(`backups/${datum}/rezepte.json`).save(JSON.stringify(rezepte, null, 2));
+
   let erfolgreich = 0;
   let fehlgeschlagen = 0;
 
@@ -41,21 +44,23 @@ async function fuehreBackupAus() {
     }
   }
 
-  await bucket.file(`backups/${datum}/rezepte.json`).save(JSON.stringify(rezepte, null, 2));
-
   logger.info(`Backup ${datum} abgeschlossen: ${rezepte.length} Rezepte, ${erfolgreich} Fotos gesichert, ${fehlgeschlagen} fehlgeschlagen.`);
   return { datum, anzahlRezepte: rezepte.length, erfolgreich, fehlgeschlagen };
 }
 
+// Das Backup holt jedes Foto einzeln. Der Standard von 60 Sekunden reicht dafür nicht.
+// Beim Deploy übernimmt der Zeitplan-Auftrag dieses Limit als seine Wartezeit.
+const BACKUP_ZEITLIMIT_SEKUNDEN = 540;
+
 exports.woechentlichesBackup = onSchedule(
-  { schedule: "every monday 03:00", timeZone: "Europe/Berlin" },
+  { schedule: "every monday 03:00", timeZone: "Europe/Berlin", timeoutSeconds: BACKUP_ZEITLIMIT_SEKUNDEN },
   async () => {
     await fuehreBackupAus();
   }
 );
 
 // Zum manuellen Testen per Browser-Aufruf (siehe Firebase-Konsole -> Functions -> URL).
-exports.backupJetztAusloesen = onRequest(async (req, res) => {
+exports.backupJetztAusloesen = onRequest({ timeoutSeconds: BACKUP_ZEITLIMIT_SEKUNDEN }, async (req, res) => {
   const ergebnis = await fuehreBackupAus();
   res.json(ergebnis);
 });

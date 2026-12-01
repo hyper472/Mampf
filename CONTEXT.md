@@ -102,6 +102,14 @@ Template-String-Einsatz.
 | `backupJetztAusloesen` | HTTP (unauthentifiziert) | Manueller Trigger zum Testen des Backups |
 | `importRezeptAusPdf` | HTTP (Token-geschützt) | Schickt PDF an Claude (Tool-Use), liefert strukturierte Rezeptdaten |
 
+**Backup-Zeitlimit (seit v1.5.3, 01.12.2026):** Beide Backup-Functions haben 540 Sekunden
+(`BACKUP_ZEITLIMIT_SEKUNDEN`). Mit dem Standard von 60 Sekunden brach die Anfrage bei 31
+Fotos ab (30.11. rund 144 s, 01.12. rund 78 s). `rezepte.json` wird seitdem **vor** den
+Fotos gespeichert. Die Fotos werden nacheinander geholt: Beim langsamsten gemessenen Tempo
+reicht das Limit grob für 115 Fotos, danach parallelisieren. `firebase deploy` übernimmt
+das Limit als Wartezeit des Zeitplan-Auftrags (180–1800 s). Nur die Backups
+veröffentlichen: `firebase deploy --only functions:woechentlichesBackup,functions:backupJetztAusloesen`.
+
 **Secrets** (Google Secret Manager, via `firebase functions:secrets:set`):
 - `ANTHROPIC_API_KEY` — Anthropic-API-Key für den PDF-Import. Firebase-Secrets verschwinden
   nicht von selbst — wenn der Import mit 401 fehlschlägt, ist der Key bei Anthropic
