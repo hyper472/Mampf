@@ -185,6 +185,12 @@ URL bewusst unverändert) bekommt `pdfBase64` **oder** `bildBase64` → Claude
   "Kein lesbares Rezept erkannt."
 - Nur diese Function veröffentlichen: `firebase deploy --only functions:importRezeptAusPdf`
   (vorher `npm ci` in `functions/`). Ein Deploy wirkt sofort live.
+- **Paketstand seit v1.5.2 (01.12.2026):** nur `package-lock.json` aktualisiert, mit
+  `npm audit fix --package-lock-only --before=2026-11-17` (nur gut zwei Wochen alte
+  Versionen). `@google-cloud/storage` jetzt 8, `@google-cloud/firestore` 9; beide nutzt
+  das Backup. Offen bleibt die `qs`-Meldung (zählt auch bei `express`): `express` 4 gibt
+  die ältere Version vor, nicht erzwingen. Alle drei Functions gemeinsam veröffentlichen:
+  `firebase deploy --only functions`.
 
 Absicherung der Function über ein einfaches Token (`X-Mampf-Token`-Header),
 das im Client-Code steht und daher öffentlich sichtbar ist — bewusste
