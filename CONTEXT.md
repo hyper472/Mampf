@@ -9,10 +9,12 @@ auch kein offenes Internet-Angebot.
 ---
 
 ## Zementstand
-**v1.5.1, zementiert am 29.11.2026** (Leer-Commit „Zement: v1.5.1 …“). Enthält auch
-die nicht einzeln zementierte v1.4.0 (Foto-Import, Portionen umrechnen) und die
-v1.5.0 (neues Word-Layout, Export mit/ohne Bild, Rezeptansicht nach dem Speichern).
-Davor zementiert: v1.3.0 (358c239).
+**v1.5.3, zementiert am 01.12.2026** (Leer-Commit „Zement: v1.5.3 …“). Enthält auch
+die nicht einzeln zementierte v1.5.2 (Pakete der Cloud Functions). Getestet: PDF- und
+Foto-Import live (v1.5.2), Hand-Backup mit v1.5.3. **Nachkontrolle offen:** erster
+automatischer Backup-Lauf am Montag, 07.12.2026. Nicht live getestet: Versand der
+Alarm-Mail.
+Davor zementiert: v1.5.1 (b0d5969, enthält v1.4.0 und v1.5.0), v1.3.0 (358c239).
 
 ---
 
