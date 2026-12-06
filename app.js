@@ -117,14 +117,19 @@ function renderGrid(rezepte) {
   }
 }
 
+let zutatZeilenZaehler = 0;
+
 function addZutatZeile(menge = "", einheit = "", name = "") {
   const zeile = document.createElement("div");
   zeile.className = "zutat-zeile";
+  // Eindeutige Namen und autocomplete="off": Sonst setzt iOS-Safari in eine neue Zeile die
+  // Eingaben der vorigen ein, weil alle Zutatenfelder für den Browser gleich aussehen.
+  const nr = ++zutatZeilenZaehler;
   zeile.innerHTML = `
     <span class="zutat-griff" title="Ziehen zum Umsortieren">⠿</span>
-    <input type="text" class="zutat-menge" placeholder="Menge" value="${escapeHtml(menge)}">
-    <input type="text" class="zutat-einheit" placeholder="Einheit" value="${escapeHtml(einheit)}">
-    <input type="text" class="zutat-name" placeholder="Zutat" value="${escapeHtml(name)}">
+    <input type="text" class="zutat-menge" name="zutat-menge-${nr}" placeholder="Menge" autocomplete="off" value="${escapeHtml(menge)}">
+    <input type="text" class="zutat-einheit" name="zutat-einheit-${nr}" placeholder="Einheit" autocomplete="off" value="${escapeHtml(einheit)}">
+    <input type="text" class="zutat-name" name="zutat-name-${nr}" placeholder="Zutat" autocomplete="off" value="${escapeHtml(name)}">
     <button type="button" class="zutat-entfernen">✕</button>
   `;
   zeile.querySelector(".zutat-entfernen").addEventListener("click", () => zeile.remove());

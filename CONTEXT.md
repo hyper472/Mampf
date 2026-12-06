@@ -231,6 +231,13 @@ doppelt angelegt wird.
 Firebase-URLs auf eine Attrappe im Arbeitsspeicher umlenkt; der App-Code bleibt
 unverändert. **Vor jeder Umsetzung gehört ein Datenbank-Backup in den Plan.**
 
+**Zutatenfelder brauchen eindeutige `name`-Attribute (seit v1.5.4):** Ohne `name` setzte
+iOS-Safari (iOS 27 im Simulator) in eine neu angelegte Zutatenzeile sofort die Eingaben der
+Zeile davor ein, obwohl der Code leere Werte setzt. `autocomplete="off"` allein half nicht,
+eindeutige Namen (`zutat-menge-<Nr>` usw., Zähler in `addZutatZeile`) schon. Ausgelesen wird
+weiter über die Klassen, die Namen haben sonst keine Funktion. Gilt für jede künftig
+dynamisch erzeugte Eingabezeile.
+
 **Zutaten umsortieren:** Ziehgriff (`.zutat-griff`) pro Zutatenzeile, Umsortieren per
 Pointer Events (nicht natives HTML5-Drag-and-Drop, das funktioniert auf iOS/Mobile-
 Safari nicht). Bewegungs-/Loslassen-Listener hängen an `document`, nicht am Griff
