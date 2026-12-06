@@ -9,12 +9,13 @@ auch kein offenes Internet-Angebot.
 ---
 
 ## Zementstand
-**v1.5.3, zementiert am 01.12.2026** (Leer-Commit „Zement: v1.5.3 …“). Enthält auch
-die nicht einzeln zementierte v1.5.2 (Pakete der Cloud Functions). Getestet: PDF- und
-Foto-Import live (v1.5.2), Hand-Backup mit v1.5.3. **Nachkontrolle offen:** erster
-automatischer Backup-Lauf am Montag, 07.12.2026. Nicht live getestet: Versand der
-Alarm-Mail.
-Davor zementiert: v1.5.1 (b0d5969, enthält v1.4.0 und v1.5.0), v1.3.0 (358c239).
+**v1.6.0, zementiert am 06.12.2026** (Leer-Commit „Zement: v1.6.0 …“). Enthält auch die nicht
+einzeln zementierte v1.5.4 (neue Zutatenzeile bleibt leer, iOS) sowie Hinweis bei gleichzeitigem
+Bearbeiten und Esc im Suchfeld. Getestet in der Testkopie (Desktop-Browser, iOS-Simulator) und
+live von HB.
+Davor zementiert: v1.5.3 (01.12.2026, 836dcf6: Pakete der Cloud Functions, Backup-Zeitlimit;
+Nachkontrolle des ersten automatischen Backup-Laufs am 07.12.2026 offen; Versand der Alarm-Mail
+nie live getestet), v1.5.1 (b0d5969, enthält v1.4.0 und v1.5.0), v1.3.0 (358c239).
 
 ---
 
