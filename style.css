@@ -82,7 +82,7 @@ button {
 
 button:hover { filter: brightness(0.95); }
 
-#btn-neues-rezept, #btn-form-speichern, #btn-export-mit-bild {
+#btn-neues-rezept, #btn-form-speichern, #btn-export-mit-bild, #btn-warnung-abbrechen {
   background: var(--farbe-akzent);
   color: white;
   border-color: var(--farbe-akzent);
@@ -227,6 +227,12 @@ fieldset {
   font-weight: 600;
   text-align: center;
 }
+
+/* Warnung "Finger weg!": rote Kante, die sichere Antwort (Abbrechen) ist hervorgehoben. */
+#bearbeitung-warnung-dialog { border-top: 6px solid #b3261e; }
+#bearbeitung-warnung-dialog .warntext { margin-top: 0; font-size: 1.2rem; }
+#bearbeitung-warnung-dialog .warntext strong { color: #b3261e; }
+#bearbeitung-warnung-dialog .formular-aktionen { flex-wrap: wrap; }
 
 #export-bild-dialog h2 { margin-top: 0; }
 #export-bild-dialog .formular-aktionen { flex-wrap: wrap; }

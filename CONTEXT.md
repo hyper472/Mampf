@@ -238,6 +238,20 @@ eindeutige Namen (`zutat-menge-<Nr>` usw., Zähler in `addZutatZeile`) schon. Au
 weiter über die Klassen, die Namen haben sonst keine Funktion. Gilt für jede künftig
 dynamisch erzeugte Eingabezeile.
 
+**Hinweis bei gleichzeitigem Bearbeiten (seit v1.6.0):** Klick auf "Bearbeiten" fragt die
+Sammlung `bearbeitung` ab (Dokument-id = Rezept-id; Felder `sitzung` = zufällige Kennung je
+Browser-Tab aus `sessionStorage`, `seit` = Server-Zeitstempel). Ist dort eine Markierung eines
+anderen Tabs, die jünger als 15 Minuten ist, erscheint das Fenster "Finger weg! Da wurstelt
+gerade wer anders dran rum." mit "Abbrechen" und "Trotzdem bearbeiten". Sonst setzt die App
+die eigene Markierung; Speichern, Abbrechen und Esc entfernen sie (nur die eigene). Bewusst
+einfach: kein Auffrischen im Takt, keine Transaktion, kein Hinweis in der Rezeptansicht, keine
+Prüfung beim Speichern; nach einem Absturz bleibt die Markierung bis zu 15 Minuten stehen.
+Fehler oder mehr als 3 Sekunden Wartezeit bei der Abfrage: kein Hinweis, Bearbeiten geht
+trotzdem. Neue und importierte Rezepte (ohne id) haben nie eine Markierung. Backups und Exporte
+lesen nur `rezepte`, die Sammlung `bearbeitung` bleibt außen vor.
+
+**Esc im Suchfeld (seit v1.6.0):** leert das Feld wie das ✕ (andere Filter bleiben bestehen).
+
 **Zutaten umsortieren:** Ziehgriff (`.zutat-griff`) pro Zutatenzeile, Umsortieren per
 Pointer Events (nicht natives HTML5-Drag-and-Drop, das funktioniert auf iOS/Mobile-
 Safari nicht). Bewegungs-/Loslassen-Listener hängen an `document`, nicht am Griff

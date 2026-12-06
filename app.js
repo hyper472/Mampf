@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
 import {
-  getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, setDoc,
+  getFirestore, collection, getDocs, getDoc, addDoc, updateDoc, deleteDoc, doc, setDoc,
   serverTimestamp, Timestamp,
 } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 import {
@@ -287,6 +287,82 @@ async function exportiereAlsWord(rezepte) {
   await exportRecipesToDocx(rezepte, { mitBild });
 }
 
+// --- Hinweis, wenn jemand anderes dasselbe Rezept gerade bearbeitet ---------------------
+// Beim Öffnen zum Bearbeiten legt die App in der Sammlung "bearbeitung" eine kleine
+// Markierung an (Rezept-id als Dokument-id, zufällige Tab-Kennung, Zeit). Sie gilt
+// 15 Minuten und wird beim Speichern und Abbrechen entfernt. Die Rezepte selbst
+// bleiben unberührt, Lesen ist nie betroffen.
+const MARKIERUNG_GILT_MS = 15 * 60 * 1000;
+const MARKIERUNG_ABFRAGE_MS = 3000;
+const sitzungImSpeicher = crypto.randomUUID();
+let eigeneMarkierungId = null;
+
+// Pro Browser-Tab eine feste Kennung; die Seite neu zu laden ändert sie nicht.
+function meineSitzungsId() {
+  try {
+    let id = sessionStorage.getItem("mampf-sitzung");
+    if (!id) {
+      id = sitzungImSpeicher;
+      sessionStorage.setItem("mampf-sitzung", id);
+    }
+    return id;
+  } catch {
+    return sitzungImSpeicher;
+  }
+}
+
+function mitZeitlimit(versprechen, ms) {
+  return Promise.race([
+    versprechen,
+    new Promise((_, nein) => setTimeout(() => nein(new Error("Zeitüberschreitung")), ms)),
+  ]);
+}
+
+// Bei jedem Fehler (offline, zu langsam) gilt: kein Hinweis, Bearbeiten geht trotzdem.
+async function jemandAndererBearbeitet(rezeptId) {
+  try {
+    const snap = await mitZeitlimit(getDoc(doc(db, "bearbeitung", rezeptId)), MARKIERUNG_ABFRAGE_MS);
+    if (!snap.exists()) return false;
+    const markierung = snap.data();
+    if (markierung.sitzung === meineSitzungsId()) return false;
+    const seit = markierung.seit?.toMillis?.() ?? 0;
+    return Date.now() - seit < MARKIERUNG_GILT_MS;
+  } catch (fehler) {
+    console.warn("Bearbeitungs-Hinweis nicht prüfbar, Bearbeiten geht trotzdem:", fehler);
+    return false;
+  }
+}
+
+function setzeMarkierung(rezeptId) {
+  eigeneMarkierungId = rezeptId;
+  setDoc(doc(db, "bearbeitung", rezeptId), { sitzung: meineSitzungsId(), seit: serverTimestamp() })
+    .catch((fehler) => console.warn("Bearbeitungs-Markierung nicht gesetzt:", fehler));
+}
+
+// Entfernt nur die eigene Markierung, nie die eines anderen.
+async function entferneMarkierung() {
+  const rezeptId = eigeneMarkierungId;
+  eigeneMarkierungId = null;
+  if (!rezeptId) return;
+  try {
+    const referenz = doc(db, "bearbeitung", rezeptId);
+    const snap = await getDoc(referenz);
+    if (snap.exists() && snap.data().sitzung === meineSitzungsId()) await deleteDoc(referenz);
+  } catch (fehler) {
+    console.warn("Bearbeitungs-Markierung nicht entfernt (läuft von selbst ab):", fehler);
+  }
+}
+
+// Liefert true bei "Trotzdem bearbeiten", sonst false (Abbrechen oder Esc).
+function frageTrotzdemBearbeiten() {
+  const dialog = el("bearbeitung-warnung-dialog");
+  dialog.returnValue = ""; // sonst gilt nach Esc die Antwort vom letzten Mal
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "trotzdem"), { once: true });
+  });
+}
+
 async function loescheRezept(rezept) {
   if (!confirm(`"${rezept.Titel}" wirklich löschen?`)) return;
   if (rezept.Foto) {
@@ -469,6 +545,13 @@ initialisiereFeldLoeschen();
 ladeRezepte();
 
 el("suchfeld").addEventListener("input", wendeFilterAn);
+// Esc im Suchfeld leert es (wie das ✕); die Rezepte erscheinen wieder.
+el("suchfeld").addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !el("suchfeld").value) return;
+  event.preventDefault();
+  el("suchfeld").value = "";
+  el("suchfeld").dispatchEvent(new Event("input", { bubbles: true }));
+});
 el("filter-kategorie").addEventListener("change", wendeFilterAn);
 el("filter-schwierigkeit").addEventListener("change", wendeFilterAn);
 el("filter-tag").addEventListener("input", wendeFilterAn);
@@ -512,6 +595,7 @@ function brecheFormularAb() {
   if (el("btn-form-speichern").disabled) return; // Speichern läuft gerade
   const id = el("rezept-id").value;
   formDialog.close();
+  entferneMarkierung();
   if (id && aktuellesDetailRezept?.id === id) zeigeDetail(aktuellesDetailRezept);
 }
 
@@ -544,6 +628,7 @@ form.addEventListener("submit", async (event) => {
 
     // Ab hier ist gespeichert: das Formular schließt in jedem Fall, damit ein
     // zweites "Speichern" das Rezept nicht doppelt anlegt.
+    entferneMarkierung();
     try {
       await ladeRezepte();
     } catch (fehler) {
@@ -563,9 +648,18 @@ form.addEventListener("submit", async (event) => {
 
 el("btn-detail-schliessen").addEventListener("click", () => detailDialog.close());
 el("btn-detail-loeschen").addEventListener("click", () => loescheRezept(aktuellesDetailRezept));
-el("btn-detail-bearbeiten").addEventListener("click", () => {
-  detailDialog.close();
-  openForm(aktuellesDetailRezept);
+el("btn-detail-bearbeiten").addEventListener("click", async () => {
+  const button = el("btn-detail-bearbeiten");
+  const rezept = aktuellesDetailRezept;
+  button.disabled = true; // gegen Doppeltippen während der Abfrage
+  try {
+    if (await jemandAndererBearbeitet(rezept.id) && !(await frageTrotzdemBearbeiten())) return;
+    setzeMarkierung(rezept.id);
+    detailDialog.close();
+    openForm(rezept);
+  } finally {
+    button.disabled = false;
+  }
 });
 
 el("btn-detail-export").addEventListener("click", async () => {

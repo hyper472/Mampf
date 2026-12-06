@@ -22,7 +22,7 @@
 <body>
 
 <header class="kopfleiste">
-  <h1>Mampf! <span class="version">(v1.5.4)</span> 🍲</h1>
+  <h1>Mampf! <span class="version">(v1.6.0)</span> 🍲</h1>
   <div class="werkzeugleiste">
     <div class="feld-mit-loeschen">
       <input type="text" id="suchfeld" placeholder="Suche nach Titel, Zutat oder Tag …">
@@ -126,6 +126,16 @@
       <button value="">Abbrechen</button>
       <button value="ohne">Ohne Bild</button>
       <button value="mit" id="btn-export-mit-bild" autofocus>Mit Bild</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="bearbeitung-warnung-dialog">
+  <form method="dialog">
+    <p class="warntext"><strong>Finger weg!</strong> Da wurstelt gerade wer anders dran rum.</p>
+    <div class="formular-aktionen">
+      <button value="trotzdem">Trotzdem bearbeiten</button>
+      <button value="" id="btn-warnung-abbrechen" autofocus>Abbrechen</button>
     </div>
   </form>
 </dialog>
